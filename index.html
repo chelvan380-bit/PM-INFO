@@ -1,0 +1,1855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<meta name="theme-color" content="#0077b6"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<title>PM INFO</title>
+<link rel="manifest" href="manifest.json"/>
+<link rel="icon" href="icon-192.png"/>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#f0f4f8;--bg2:#ffffff;--bg3:#e8eef5;
+  --panel:#ffffff;--panel2:#f5f8fc;
+  --cyan:#0077b6;--cyan2:#0096c7;
+  --green:#1a9e5a;--red:#d62828;--amber:#e07b00;--purple:#6741d9;
+  --text:#1a2a3a;--text2:#5a7a9a;
+  --border:#ccd9e8;--border2:#dde6f0;
+  --font-main:'Exo 2',sans-serif;
+  --font-mono:'Share Tech Mono',monospace;
+  --font-head:'Rajdhani',sans-serif;
+  --radius:10px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-main);font-size:14px;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,119,182,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,119,182,0.04) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+
+.header{background:linear-gradient(135deg,var(--cyan),var(--cyan2));border-bottom:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:10;flex-shrink:0;}
+.logo-icon{width:36px;height:36px;background:rgba(255,255,255,0.25);border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:var(--font-head);font-weight:700;font-size:14px;color:#fff;box-shadow:0 0 12px rgba(0,0,0,0.15);}
+.logo-text{font-family:var(--font-head);font-size:22px;font-weight:700;letter-spacing:2px;color:#fff;}
+.logo-text span{color:rgba(255,255,255,0.75);}
+.header-signal{display:flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:11px;color:rgba(255,255,255,0.9);}
+.signal-dot{width:8px;height:8px;border-radius:50%;background:#7fffb8;box-shadow:0 0 6px #7fffb8;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* PAGES */
+.app-body{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;position:relative;z-index:1;}
+.page{display:none;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px;animation:fadeIn .25s ease;}
+.page.active{display:flex;flex-direction:column;gap:12px;}
+.page.active>*{flex-shrink:0;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+.nav{display:flex;background:var(--bg2);border-top:1px solid var(--border);position:relative;z-index:10;flex-shrink:0;box-shadow:0 -2px 8px rgba(0,0,0,0.06);}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 4px 8px;border:none;background:none;cursor:pointer;color:var(--text2);font-family:var(--font-head);font-size:10px;font-weight:600;letter-spacing:.5px;transition:color .2s,background .2s;gap:4px;}
+.nav-btn svg{width:20px;height:20px;transition:transform .2s;}
+.nav-btn.active{color:var(--cyan);}
+.nav-btn.active svg{transform:scale(1.15);filter:drop-shadow(0 0 3px var(--cyan));}
+.nav-btn:active{background:rgba(0,119,182,0.06);}
+
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:14px;box-shadow:0 1px 4px rgba(0,0,0,0.06);}
+.card-title{font-family:var(--font-head);font-size:12px;font-weight:600;letter-spacing:1.5px;color:var(--text2);text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.card-title::before{content:'';width:3px;height:14px;background:var(--cyan);border-radius:2px;}
+
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.stat-card{background:var(--panel2);border:1px solid var(--border);border-radius:var(--radius);padding:12px;display:flex;flex-direction:column;gap:4px;position:relative;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.05);}
+.stat-card::after{content:'';position:absolute;top:0;right:0;width:40px;height:40px;border-radius:0 var(--radius) 0 100%;opacity:.2;}
+.stat-card.total::after{background:var(--cyan);}
+.stat-card.done::after{background:var(--green);}
+.stat-card.pending::after{background:var(--amber);}
+.stat-card.issues::after{background:var(--red);}
+.stat-label{font-size:10px;color:var(--text2);font-family:var(--font-head);letter-spacing:1px;text-transform:uppercase;}
+.stat-value{font-family:var(--font-mono);font-size:28px;font-weight:700;}
+.stat-card.total .stat-value{color:var(--cyan);}
+.stat-card.done .stat-value{color:var(--green);}
+.stat-card.pending .stat-value{color:var(--amber);}
+.stat-card.issues .stat-value{color:var(--red);}
+
+/* SEARCH */
+.search-wrap{position:relative;}
+.search-wrap input{width:100%;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:10px 36px 10px 40px;color:var(--text);font-family:var(--font-main);font-size:14px;outline:none;transition:border-color .2s,box-shadow .2s;box-shadow:0 1px 3px rgba(0,0,0,0.06);}
+.search-wrap input:focus{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(0,119,182,0.15);}
+.search-wrap input::placeholder{color:var(--text2);}
+.search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text2);width:16px;height:16px;pointer-events:none;}
+.search-clear{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text2);cursor:pointer;font-size:16px;padding:4px;line-height:1;display:none;}
+.search-clear.visible{display:block;}
+
+/* FILTER PILLS */
+.filter-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;}
+.filter-row::-webkit-scrollbar{display:none;}
+.pill{flex-shrink:0;padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:var(--panel);color:var(--text2);font-family:var(--font-head);font-size:12px;font-weight:600;letter-spacing:.5px;cursor:pointer;white-space:nowrap;transition:all .2s;user-select:none;box-shadow:0 1px 3px rgba(0,0,0,0.05);}
+.pill.active{border-color:var(--cyan);background:rgba(0,119,182,0.1);color:var(--cyan);}
+
+/* SITE LIST ITEM */
+.site-item{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:border-color .2s,background .2s,box-shadow .2s;box-shadow:0 1px 3px rgba(0,0,0,0.05);}
+.site-item:active{border-color:var(--cyan);background:var(--panel2);box-shadow:0 2px 8px rgba(0,119,182,0.12);}
+.site-status-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.dot-done{background:var(--green);}
+.dot-pending{background:var(--amber);}
+.dot-issues{background:var(--red);}
+.dot-booked{background:var(--purple);}
+.dot-planned{background:var(--cyan2);}
+.dot-none{background:var(--text2);}
+.site-info{flex:1;min-width:0;}
+.site-id{font-family:var(--font-mono);font-size:11px;color:var(--cyan);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.site-name{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0;}
+.site-meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+
+/* BADGES */
+.badge{font-family:var(--font-head);font-size:10px;font-weight:700;letter-spacing:.5px;padding:2px 8px;border-radius:10px;text-transform:uppercase;white-space:nowrap;}
+.badge-done{background:rgba(0,255,136,.12);color:var(--green);border:1px solid rgba(0,255,136,.3);}
+.badge-pending{background:rgba(255,184,0,.12);color:var(--amber);border:1px solid rgba(255,184,0,.3);}
+.badge-issues{background:rgba(255,59,92,.12);color:var(--red);border:1px solid rgba(255,59,92,.3);}
+.badge-booked{background:rgba(179,136,255,.12);color:var(--purple);border:1px solid rgba(179,136,255,.3);}
+.badge-planned{background:rgba(0,168,204,.12);color:var(--cyan2);border:1px solid rgba(0,168,204,.3);}
+.badge-none{background:rgba(107,138,173,.1);color:var(--text2);border:1px solid var(--border);}
+.badge-q{background:rgba(0,212,255,.1);color:var(--cyan);border:1px solid rgba(0,212,255,.2);}
+.badge-district{background:rgba(107,138,173,.08);color:var(--text2);border:1px solid var(--border2);font-size:9px;}
+
+/* DISTRICT LABEL */
+.district-label{font-family:var(--font-head);font-size:10px;font-weight:700;letter-spacing:1px;color:var(--text2);text-transform:uppercase;padding:8px 2px 4px;display:flex;align-items:center;gap:6px;}
+.district-label::after{content:'';flex:1;height:1px;background:var(--border2);}
+
+/* QUARTER CARDS */
+.quarter-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.q-card{background:var(--panel2);border:1px solid var(--border);border-radius:var(--radius);padding:12px;}
+.q-card-header{font-family:var(--font-head);font-size:14px;font-weight:700;color:var(--cyan);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;}
+.q-card-header span{font-size:10px;color:var(--text2);font-weight:400;}
+.q-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-size:12px;border-bottom:1px solid var(--border2);}
+.q-row:last-child{border-bottom:none;}
+.q-row-label{color:var(--text2);}
+.q-row-val{font-family:var(--font-mono);font-weight:700;}
+.q-row.done .q-row-val{color:var(--green);}
+.q-row.pending .q-row-val{color:var(--amber);}
+.q-row.issues .q-row-val{color:var(--red);}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px);}
+.modal-overlay.open{display:flex;}
+.modal-sheet{background:var(--bg2);border:1px solid var(--border);border-radius:16px 16px 0 0;padding:20px 16px 36px;width:100%;max-width:600px;max-height:92vh;overflow-y:auto;animation:slideUp .3s ease;box-shadow:0 -4px 20px rgba(0,0,0,0.12);}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-handle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 16px;}
+.modal-title{font-family:var(--font-head);font-size:18px;font-weight:700;color:#fff;margin-bottom:2px;}
+.modal-subtitle{font-family:var(--font-mono);font-size:11px;color:var(--cyan);margin-bottom:4px;}
+.modal-district{font-size:11px;color:var(--text2);margin-bottom:16px;}
+
+/* FORM */
+.form-group{margin-bottom:14px;}
+.form-label{display:block;font-family:var(--font-head);font-size:11px;font-weight:600;letter-spacing:1px;color:var(--text2);text-transform:uppercase;margin-bottom:6px;}
+.form-textarea{width:100%;background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-family:var(--font-main);font-size:14px;outline:none;resize:vertical;min-height:70px;transition:border-color .2s;}
+.form-textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(0,119,182,0.15);}
+
+/* STATUS BUTTONS */
+.status-group{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.status-btn{padding:10px 4px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--text2);font-family:var(--font-head);font-size:11px;font-weight:700;letter-spacing:.4px;text-align:center;cursor:pointer;transition:all .2s;}
+.status-btn.sel-done{border-color:var(--green);background:rgba(26,158,90,.1);color:var(--green);}
+.status-btn.sel-pending{border-color:var(--amber);background:rgba(224,123,0,.1);color:var(--amber);}
+.status-btn.sel-issues{border-color:var(--red);background:rgba(214,40,40,.1);color:var(--red);}
+.status-btn.sel-booked{border-color:var(--purple);background:rgba(103,65,217,.1);color:var(--purple);}
+.status-btn.sel-planned{border-color:var(--cyan2);background:rgba(0,150,199,.1);color:var(--cyan2);}
+
+/* Full-width status row for PM statuses */
+.status-group-pm{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px;}
+.status-group-sched{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+
+/* QUARTER BUTTONS */
+.quarter-group{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.quarter-btn{padding:10px 4px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--text2);font-family:var(--font-head);font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;text-align:center;}
+.quarter-btn.sel-q{border-color:var(--cyan);background:rgba(0,119,182,.1);color:var(--cyan);}
+
+/* SECTION LABEL */
+.section-label{font-family:var(--font-head);font-size:10px;font-weight:600;letter-spacing:1.2px;color:var(--text2);text-transform:uppercase;margin-bottom:6px;}
+
+/* BUTTONS */
+.btn{padding:12px 20px;border-radius:8px;border:none;cursor:pointer;font-family:var(--font-head);font-size:14px;font-weight:700;letter-spacing:.5px;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;}
+.btn-primary{background:linear-gradient(135deg,var(--cyan),var(--cyan2));color:#fff;width:100%;box-shadow:0 4px 12px rgba(0,119,182,0.3);}
+.btn-primary:active{transform:scale(.98);}
+.btn-danger{background:rgba(214,40,40,.08);border:1px solid rgba(214,40,40,.3);color:var(--red);width:100%;}
+.btn-secondary{background:var(--panel2);border:1px solid var(--border);color:var(--text);width:100%;}
+.btn-green{background:rgba(26,158,90,.08);border:1px solid rgba(26,158,90,.3);color:var(--green);width:100%;}
+.btn-row{display:flex;gap:10px;}
+.btn-row .btn{flex:1;}
+
+/* RECORD ITEMS */
+.record-item{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;border-left:3px solid;position:relative;box-shadow:0 1px 3px rgba(0,0,0,0.05);}
+.record-item.done{border-left-color:var(--green);}
+.record-item.pending{border-left-color:var(--amber);}
+.record-item.issues{border-left-color:var(--red);}
+.record-item.booked{border-left-color:var(--purple);}
+.record-item.planned{border-left-color:var(--cyan2);}
+.record-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;gap:8px;}
+.record-id{font-family:var(--font-mono);font-size:11px;color:var(--cyan);}
+.record-time{font-size:10px;color:var(--text2);white-space:nowrap;}
+.record-name{font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px;}
+.record-notes{font-size:12px;color:var(--text2);font-style:italic;margin-bottom:4px;}
+.record-badges{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+.record-edit-btn{position:absolute;top:10px;right:10px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;color:var(--text2);cursor:pointer;padding:4px 10px;font-family:var(--font-head);font-size:11px;font-weight:600;transition:all .2s;}
+.record-edit-btn:active{border-color:var(--cyan);color:var(--cyan);}
+
+/* RECORDS SECTION TITLE */
+.records-section-title{font-family:var(--font-head);font-size:14px;font-weight:700;letter-spacing:1px;display:flex;align-items:center;gap:8px;padding:8px 0 4px;}
+
+.settings-section{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.06);}
+.settings-header{padding:12px 14px;font-family:var(--font-head);font-size:12px;font-weight:600;letter-spacing:1px;color:var(--text2);text-transform:uppercase;background:var(--panel2);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;}
+.settings-row{padding:14px;border-bottom:1px solid var(--border2);display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.settings-row:last-child{border-bottom:none;}
+.settings-row-info{flex:1;}
+.settings-row-label{font-size:14px;font-weight:600;color:var(--text);margin-bottom:2px;}
+.settings-row-desc{font-size:11px;color:var(--text2);}
+.settings-row-action .btn{padding:8px 14px;font-size:12px;width:auto;}
+
+/* LATEST UPDATES */
+.update-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border2);cursor:pointer;}
+.update-item:last-child{border-bottom:none;}
+.update-item:active{opacity:.7;}
+.update-info{flex:1;min-width:0;}
+.update-id{font-family:var(--font-mono);font-size:10px;color:var(--cyan);}
+.update-name{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.update-time{font-size:10px;color:var(--text2);white-space:nowrap;}
+
+/* EMPTY STATE */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;color:var(--text2);text-align:center;gap:10px;}
+.empty svg{opacity:.3;width:44px;height:44px;}
+.empty p{font-size:13px;}
+
+/* SITE DETAIL VIEW in modal */
+.detail-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border2);}
+.detail-row:last-child{border-bottom:none;}
+.detail-key{font-size:12px;color:var(--text2);font-family:var(--font-head);letter-spacing:.5px;}
+.detail-val{font-size:13px;font-weight:600;color:var(--text);text-align:right;}
+.detail-section{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin-bottom:14px;}
+
+/* DIVIDER */
+.divider{height:1px;background:var(--border);margin:4px 0;}
+
+.toast{position:fixed;top:70px;left:50%;transform:translateX(-50%) translateY(-20px);background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px 18px;font-family:var(--font-head);font-size:13px;font-weight:600;color:var(--text);z-index:200;opacity:0;transition:all .3s;white-space:nowrap;max-width:90vw;text-align:center;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,0.12);}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.success{border-color:var(--green);color:var(--green);}
+.toast.error{border-color:var(--red);color:var(--red);}
+.toast.info{border-color:var(--cyan);color:var(--cyan);}
+
+/* ===== DASHBOARD BAR REDESIGN ===== */
+/* Overview card */
+.ov-card{background:linear-gradient(145deg,#07192e 0%,#0b2540 60%,#0d2e50 100%);border:1px solid rgba(0,150,199,0.3);border-radius:var(--radius);padding:16px;box-shadow:0 6px 24px rgba(0,119,182,0.25);position:relative;overflow:hidden;}
+.ov-card::after{content:'';position:absolute;top:-20px;right:-20px;width:100px;height:100px;background:radial-gradient(circle,rgba(0,150,199,0.12) 0%,transparent 70%);pointer-events:none;}
+.ov-card-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;}
+.ov-meta{flex:1;}
+.ov-eyebrow{font-family:var(--font-head);font-size:9px;font-weight:700;letter-spacing:2.5px;color:rgba(100,200,255,0.6);text-transform:uppercase;margin-bottom:4px;display:flex;align-items:center;gap:6px;}
+.ov-eyebrow::before{content:'';width:20px;height:1px;background:rgba(100,200,255,0.4);}
+.ov-pct{font-family:var(--font-mono);font-size:48px;font-weight:700;color:#fff;line-height:1;letter-spacing:-1px;}
+.ov-pct-unit{font-size:24px;color:rgba(255,255,255,0.45);}
+.ov-sublabel{font-family:var(--font-mono);font-size:10px;color:rgba(255,255,255,0.4);margin-top:6px;letter-spacing:.5px;}
+.ov-right{text-align:right;}
+.ov-signal-icon{font-size:28px;margin-bottom:6px;filter:drop-shadow(0 0 8px rgba(0,180,255,0.5));}
+.ov-total-num{font-family:var(--font-mono);font-size:28px;font-weight:700;color:var(--cyan);line-height:1;}
+.ov-total-lbl{font-family:var(--font-head);font-size:9px;letter-spacing:1.5px;color:rgba(0,180,255,0.55);text-transform:uppercase;margin-top:2px;}
+/* Stacked bar */
+.ov-stack-wrap{margin-bottom:10px;}
+.ov-stack-bar{height:18px;background:rgba(255,255,255,0.07);border-radius:9px;overflow:hidden;display:flex;border:1px solid rgba(255,255,255,0.06);box-shadow:inset 0 1px 3px rgba(0,0,0,0.3);}
+.ov-seg{height:100%;flex-shrink:0;transition:width 0.85s cubic-bezier(.4,0,.2,1);}
+.ov-seg.seg-done{background:linear-gradient(90deg,#15803d,#22c55e);}
+.ov-seg.seg-pending{background:linear-gradient(90deg,#b45309,#f59e0b);}
+.ov-seg.seg-issues{background:linear-gradient(90deg,#b91c1c,#f87171);}
+.ov-seg.seg-booked{background:linear-gradient(90deg,#5b21b6,#a78bfa);}
+.ov-seg.seg-planned{background:linear-gradient(90deg,#0369a1,#38bdf8);}
+.ov-seg.seg-none{background:rgba(255,255,255,0.07);}
+/* Legend */
+.ov-legend{display:flex;gap:12px;flex-wrap:wrap;padding-top:2px;}
+.ov-leg{font-family:var(--font-head);font-size:10px;font-weight:600;display:flex;align-items:center;gap:5px;}
+.ov-leg::before{content:'';width:8px;height:8px;border-radius:2px;flex-shrink:0;}
+.ov-leg.done{color:#86efac;}.ov-leg.done::before{background:#22c55e;}
+.ov-leg.pending{color:#fcd34d;}.ov-leg.pending::before{background:#f59e0b;}
+.ov-leg.issues{color:#fca5a5;}.ov-leg.issues::before{background:#f87171;}
+.ov-leg.booked{color:#c4b5fd;}.ov-leg.booked::before{background:#a78bfa;}
+.ov-leg.planned{color:#7dd3fc;}.ov-leg.planned::before{background:#38bdf8;}
+/* Status breakdown bars */
+.sbar-list{display:flex;flex-direction:column;gap:9px;}
+.sbar-row{display:grid;grid-template-columns:86px 1fr 32px;align-items:center;gap:8px;}
+.sbar-lbl{font-family:var(--font-head);font-size:10px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;white-space:nowrap;display:flex;align-items:center;gap:4px;}
+.sbar-lbl.done{color:var(--green);}
+.sbar-lbl.pending{color:var(--amber);}
+.sbar-lbl.issues{color:var(--red);}
+.sbar-lbl.booked{color:var(--purple);}
+.sbar-lbl.planned{color:var(--cyan2);}
+.sbar-track{height:10px;background:var(--bg3);border-radius:5px;overflow:hidden;border:1px solid var(--border2);}
+.sbar-fill{height:100%;border-radius:5px;transition:width 0.75s cubic-bezier(.4,0,.2,1);}
+.sbar-fill.done{background:linear-gradient(90deg,var(--green),#22d474);}
+.sbar-fill.pending{background:linear-gradient(90deg,#c96b00,#f59e0b);}
+.sbar-fill.issues{background:linear-gradient(90deg,#b91c1c,#ef4444);}
+.sbar-fill.booked{background:linear-gradient(90deg,var(--purple),#8b5cf6);}
+.sbar-fill.planned{background:linear-gradient(90deg,var(--cyan2),#38bdf8);}
+.sbar-num{font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--text);text-align:right;}
+/* Quarter bar section */
+.qbar-list{display:flex;flex-direction:column;gap:10px;}
+.qbar-item{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;}
+.qbar-header{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.qbar-qlabel{font-family:var(--font-head);font-size:16px;font-weight:700;color:var(--cyan);min-width:26px;}
+.qbar-period{font-family:var(--font-mono);font-size:10px;color:var(--text2);flex:1;}
+.qbar-t{font-family:var(--font-mono);font-size:10px;color:var(--text2);}
+.qbar-t b{color:var(--text);}
+.qbar-stacked{height:12px;background:var(--bg3);border-radius:6px;overflow:hidden;display:flex;margin-bottom:6px;border:1px solid var(--border2);}
+.qbar-seg{height:100%;flex-shrink:0;transition:width 0.7s cubic-bezier(.4,0,.2,1);}
+.qbar-seg.done{background:var(--green);}
+.qbar-seg.pending{background:var(--amber);}
+.qbar-seg.issues{background:var(--red);}
+.qbar-seg.none-placeholder{flex:1;background:rgba(0,0,0,0);}
+.qbar-counts{display:flex;gap:14px;}
+.qbar-count-item{font-size:11px;display:flex;align-items:center;gap:4px;}
+.qbar-count-item.done{color:var(--green);}
+.qbar-count-item.pending{color:var(--amber);}
+.qbar-count-item.issues{color:var(--red);}
+.qbar-count-item b{font-family:var(--font-mono);font-size:12px;}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+.confirm-box{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:20px;margin:0 16px;max-width:340px;width:100%;box-shadow:0 8px 32px rgba(0,0,0,0.12);}
+.confirm-box p{font-size:14px;color:var(--text);margin-bottom:16px;line-height:1.5;}
+.confirm-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:150;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.confirm-overlay.open{display:flex;}
+.confirm-title{font-family:var(--font-head);font-size:16px;font-weight:700;color:var(--red);margin-bottom:8px;}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- CONFIRM DIALOG -->
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <div class="confirm-title" id="confirm-title">Confirm</div>
+    <p id="confirm-msg"></p>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="confirmResolve(false)">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmResolve(true)">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-logo">
+    <div class="logo-icon">PM</div>
+    <div class="logo-text">PM<span> INFO</span></div>
+  </div>
+  <div class="header-signal">
+    <div class="signal-dot"></div>
+    <span>OFFLINE-READY</span>
+  </div>
+</div>
+
+<div class="app-body">
+
+<!-- ======== PAGE 1: DASHBOARD ======== -->
+<div class="page active" id="page-dashboard">
+
+  <!-- Hidden compat spans (JS writes here) -->
+  <span id="stat-total" style="display:none">0</span>
+  <span id="stat-done"  style="display:none">0</span>
+  <span id="stat-pending" style="display:none">0</span>
+  <span id="stat-issues" style="display:none">0</span>
+  <span id="q1-total" style="display:none">0</span>
+  <span id="q2-total" style="display:none">0</span>
+  <span id="q3-total" style="display:none">0</span>
+  <span id="q4-total" style="display:none">0</span>
+
+  <!-- OVERALL PROGRESS CARD -->
+  <div class="ov-card">
+    <div class="ov-card-top">
+      <div class="ov-meta">
+        <div class="ov-eyebrow">PM Completion</div>
+        <div class="ov-pct" id="ov-pct">0<span class="ov-pct-unit">%</span></div>
+        <div class="ov-sublabel" id="ov-sublabel">0 of 0 sites completed</div>
+      </div>
+      <div class="ov-right">
+        <div class="ov-signal-icon">📡</div>
+        <div class="ov-total-num" id="ov-total-num">0</div>
+        <div class="ov-total-lbl">Total Sites</div>
+      </div>
+    </div>
+    <div class="ov-stack-wrap">
+      <div class="ov-stack-bar">
+        <div class="ov-seg seg-done"    id="ov-seg-done"    style="width:0%"></div>
+        <div class="ov-seg seg-pending" id="ov-seg-pending" style="width:0%"></div>
+        <div class="ov-seg seg-issues"  id="ov-seg-issues"  style="width:0%"></div>
+        <div class="ov-seg seg-booked"  id="ov-seg-booked"  style="width:0%"></div>
+        <div class="ov-seg seg-planned" id="ov-seg-planned" style="width:0%"></div>
+        <div class="ov-seg seg-none"    id="ov-seg-none"    style="flex:1"></div>
+      </div>
+    </div>
+    <div class="ov-legend">
+      <span class="ov-leg done">Done</span>
+      <span class="ov-leg pending">Pending</span>
+      <span class="ov-leg issues">Issues</span>
+      <span class="ov-leg booked">Booked</span>
+      <span class="ov-leg planned">Planned</span>
+    </div>
+  </div>
+
+  <!-- STATUS BREAKDOWN BARS -->
+  <div class="card">
+    <div class="card-title">Status Breakdown</div>
+    <div class="sbar-list">
+      <div class="sbar-row">
+        <div class="sbar-lbl done">✅ DONE</div>
+        <div class="sbar-track"><div class="sbar-fill done" id="sbf-done" style="width:0%"></div></div>
+        <div class="sbar-num" id="sbn-done">0</div>
+      </div>
+      <div class="sbar-row">
+        <div class="sbar-lbl pending">⏳ PENDING</div>
+        <div class="sbar-track"><div class="sbar-fill pending" id="sbf-pending" style="width:0%"></div></div>
+        <div class="sbar-num" id="sbn-pending">0</div>
+      </div>
+      <div class="sbar-row">
+        <div class="sbar-lbl issues">❌ ISSUES</div>
+        <div class="sbar-track"><div class="sbar-fill issues" id="sbf-issues" style="width:0%"></div></div>
+        <div class="sbar-num" id="sbn-issues">0</div>
+      </div>
+      <div class="sbar-row">
+        <div class="sbar-lbl booked">📅 BOOKED</div>
+        <div class="sbar-track"><div class="sbar-fill booked" id="sbf-booked" style="width:0%"></div></div>
+        <div class="sbar-num" id="sbn-booked">0</div>
+      </div>
+      <div class="sbar-row">
+        <div class="sbar-lbl planned">🗓 PLANNED</div>
+        <div class="sbar-track"><div class="sbar-fill planned" id="sbf-planned" style="width:0%"></div></div>
+        <div class="sbar-num" id="sbn-planned">0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEARCH & FILTER -->
+  <div class="search-wrap">
+    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input type="text" id="dash-search" placeholder="Search site ID, name, status, quarter…" oninput="onDashSearch(this.value)"/>
+    <button class="search-clear" id="dash-search-clear" onclick="clearDashSearch()">✕</button>
+  </div>
+
+  <div class="filter-row" id="dash-filter-row">
+    <div class="pill active" onclick="setDashFilter('all',this)">ALL</div>
+    <div class="pill" onclick="setDashFilter('PM DONE',this)">✅ DONE</div>
+    <div class="pill" onclick="setDashFilter('PM PENDING',this)">⏳ PENDING</div>
+    <div class="pill" onclick="setDashFilter('PM ISSUES',this)">❌ ISSUES</div>
+    <div class="pill" onclick="setDashFilter('BOOKED',this)">📅 BOOKED</div>
+    <div class="pill" onclick="setDashFilter('PLANNED',this)">🗓 PLANNED</div>
+  </div>
+
+  <!-- Search / filter results -->
+  <div id="dash-search-results" style="display:none;">
+    <div class="card-title">Results</div>
+    <div id="dash-results-list"></div>
+  </div>
+
+  <!-- Latest Updated -->
+  <div class="card" id="dash-latest-card">
+    <div class="card-title">Latest Updated</div>
+    <div id="dash-latest-list"><div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><p>No updates yet.</p></div></div>
+  </div>
+
+  <!-- QUARTER BARS -->
+  <div class="card">
+    <div class="card-title">Quarter Summary</div>
+    <div class="qbar-list">
+
+      <div class="qbar-item">
+        <div class="qbar-header">
+          <span class="qbar-qlabel">Q1</span>
+          <span class="qbar-period">Jan – Mar</span>
+          <span class="qbar-t">Total: <b id="qbt-q1">0</b></span>
+        </div>
+        <div class="qbar-stacked">
+          <div class="qbar-seg done"    id="qbar-done-q1"    style="width:0%"></div>
+          <div class="qbar-seg pending" id="qbar-pending-q1" style="width:0%"></div>
+          <div class="qbar-seg issues"  id="qbar-issues-q1"  style="width:0%"></div>
+          <div class="qbar-seg none-placeholder"></div>
+        </div>
+        <div class="qbar-counts">
+          <span class="qbar-count-item done">✅ <b id="q1-done">0</b></span>
+          <span class="qbar-count-item pending">⏳ <b id="q1-pending">0</b></span>
+          <span class="qbar-count-item issues">❌ <b id="q1-issues">0</b></span>
+        </div>
+      </div>
+
+      <div class="qbar-item">
+        <div class="qbar-header">
+          <span class="qbar-qlabel">Q2</span>
+          <span class="qbar-period">Apr – Jun</span>
+          <span class="qbar-t">Total: <b id="qbt-q2">0</b></span>
+        </div>
+        <div class="qbar-stacked">
+          <div class="qbar-seg done"    id="qbar-done-q2"    style="width:0%"></div>
+          <div class="qbar-seg pending" id="qbar-pending-q2" style="width:0%"></div>
+          <div class="qbar-seg issues"  id="qbar-issues-q2"  style="width:0%"></div>
+          <div class="qbar-seg none-placeholder"></div>
+        </div>
+        <div class="qbar-counts">
+          <span class="qbar-count-item done">✅ <b id="q2-done">0</b></span>
+          <span class="qbar-count-item pending">⏳ <b id="q2-pending">0</b></span>
+          <span class="qbar-count-item issues">❌ <b id="q2-issues">0</b></span>
+        </div>
+      </div>
+
+      <div class="qbar-item">
+        <div class="qbar-header">
+          <span class="qbar-qlabel">Q3</span>
+          <span class="qbar-period">Jul – Sep</span>
+          <span class="qbar-t">Total: <b id="qbt-q3">0</b></span>
+        </div>
+        <div class="qbar-stacked">
+          <div class="qbar-seg done"    id="qbar-done-q3"    style="width:0%"></div>
+          <div class="qbar-seg pending" id="qbar-pending-q3" style="width:0%"></div>
+          <div class="qbar-seg issues"  id="qbar-issues-q3"  style="width:0%"></div>
+          <div class="qbar-seg none-placeholder"></div>
+        </div>
+        <div class="qbar-counts">
+          <span class="qbar-count-item done">✅ <b id="q3-done">0</b></span>
+          <span class="qbar-count-item pending">⏳ <b id="q3-pending">0</b></span>
+          <span class="qbar-count-item issues">❌ <b id="q3-issues">0</b></span>
+        </div>
+      </div>
+
+      <div class="qbar-item">
+        <div class="qbar-header">
+          <span class="qbar-qlabel">Q4</span>
+          <span class="qbar-period">Oct – Dec</span>
+          <span class="qbar-t">Total: <b id="qbt-q4">0</b></span>
+        </div>
+        <div class="qbar-stacked">
+          <div class="qbar-seg done"    id="qbar-done-q4"    style="width:0%"></div>
+          <div class="qbar-seg pending" id="qbar-pending-q4" style="width:0%"></div>
+          <div class="qbar-seg issues"  id="qbar-issues-q4"  style="width:0%"></div>
+          <div class="qbar-seg none-placeholder"></div>
+        </div>
+        <div class="qbar-counts">
+          <span class="qbar-count-item done">✅ <b id="q4-done">0</b></span>
+          <span class="qbar-count-item pending">⏳ <b id="q4-pending">0</b></span>
+          <span class="qbar-count-item issues">❌ <b id="q4-issues">0</b></span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- ======== PAGE 2: SITES ======== -->
+<div class="page" id="page-sites">
+  <div class="search-wrap">
+    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input type="text" id="site-search" placeholder="Search site ID, name, district…" oninput="onSiteSearch(this.value)"/>
+    <button class="search-clear" id="site-search-clear" onclick="clearSiteSearch()">✕</button>
+  </div>
+  <div class="filter-row" id="site-filter-row">
+    <div class="pill active" onclick="setSiteFilter('all',this)">ALL</div>
+    <div class="pill" onclick="setSiteFilter('PM DONE',this)">✅ DONE</div>
+    <div class="pill" onclick="setSiteFilter('PM PENDING',this)">⏳ PENDING</div>
+    <div class="pill" onclick="setSiteFilter('PM ISSUES',this)">❌ ISSUES</div>
+    <div class="pill" onclick="setSiteFilter('BOOKED',this)">📅 BOOKED</div>
+    <div class="pill" onclick="setSiteFilter('PLANNED',this)">🗓 PLANNED</div>
+    <div class="pill" onclick="setSiteFilter('none',this)">◯ NO STATUS</div>
+  </div>
+  <div id="site-list-container"></div>
+</div>
+
+<!-- ======== PAGE 3: PM RECORDS ======== -->
+<div class="page" id="page-records">
+  <div class="search-wrap">
+    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input type="text" id="rec-search" placeholder="Search site ID, name, notes…" oninput="onRecSearch(this.value)"/>
+    <button class="search-clear" id="rec-search-clear" onclick="clearRecSearch()">✕</button>
+  </div>
+  <div class="filter-row" id="rec-filter-row">
+    <div class="pill active" onclick="setRecordFilter('all',this)">ALL Q</div>
+    <div class="pill" onclick="setRecordFilter('Q1',this)">Q1</div>
+    <div class="pill" onclick="setRecordFilter('Q2',this)">Q2</div>
+    <div class="pill" onclick="setRecordFilter('Q3',this)">Q3</div>
+    <div class="pill" onclick="setRecordFilter('Q4',this)">Q4</div>
+  </div>
+  <div class="filter-row" id="rec-status-filter-row">
+    <div class="pill active" onclick="setRecordStatusFilter('all',this)">ALL STATUS</div>
+    <div class="pill" onclick="setRecordStatusFilter('PM DONE',this)">✅ DONE</div>
+    <div class="pill" onclick="setRecordStatusFilter('PM PENDING',this)">⏳ PENDING</div>
+    <div class="pill" onclick="setRecordStatusFilter('PM ISSUES',this)">❌ ISSUES</div>
+    <div class="pill" onclick="setRecordStatusFilter('BOOKED',this)">📅 BOOKED</div>
+    <div class="pill" onclick="setRecordStatusFilter('PLANNED',this)">🗓 PLANNED</div>
+  </div>
+  <div id="records-container"></div>
+</div>
+
+<!-- ======== PAGE 4: SETTINGS ======== -->
+<div class="page" id="page-settings">
+  <div class="settings-section">
+    <div class="settings-header">App Info</div>
+    <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">PM INFO v1.0</div><div class="settings-row-desc">Telecom Preventive Maintenance Manager</div></div></div>
+    <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">Sites Loaded</div><div class="settings-row-desc" id="info-total-sites">–</div></div></div>
+    <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">Records Saved</div><div class="settings-row-desc" id="info-total-records">–</div></div></div>
+  </div>
+  <div class="settings-section">
+    <div class="settings-header">📤 Export & Sharing</div>
+    <div class="settings-row">
+      <div class="settings-row-info"><div class="settings-row-label">📄 Print / PDF Report</div><div class="settings-row-desc">Full PM report — print or save as PDF</div></div>
+      <div class="settings-row-action"><button class="btn btn-secondary" onclick="printSummary()">Print</button></div>
+    </div>
+    <div class="settings-row">
+      <div class="settings-row-info"><div class="settings-row-label">💚 Share via WhatsApp</div><div class="settings-row-desc">Send PM summary + issues to WhatsApp</div></div>
+      <div class="settings-row-action"><button class="btn btn-green" onclick="shareWhatsApp()">Share</button></div>
+    </div>
+    <div class="settings-row">
+      <div class="settings-row-info"><div class="settings-row-label">💾 Export JSON Backup</div><div class="settings-row-desc">Download all records as .json file</div></div>
+      <div class="settings-row-action"><button class="btn btn-secondary" onclick="exportJSON()">Export</button></div>
+    </div>
+    <div class="settings-row">
+      <div class="settings-row-info"><div class="settings-row-label">📂 Import JSON Backup</div><div class="settings-row-desc">Restore records from backup file</div></div>
+      <div class="settings-row-action"><button class="btn btn-secondary" onclick="document.getElementById('import-file').click()">Import</button></div>
+    </div>
+    <input type="file" id="import-file" accept=".json" style="display:none;position:absolute;left:-9999px;" onchange="importJSON(event)"/>
+  </div>
+  <div class="settings-section">
+    <div class="settings-header">Database</div>
+    <div class="settings-row">
+      <div class="settings-row-info"><div class="settings-row-label">Clear All Records</div><div class="settings-row-desc">Delete all saved PM records</div></div>
+      <div class="settings-row-action"><button class="btn btn-danger" onclick="confirmAction('Clear all records? This cannot be undone.',clearData)">Clear</button></div>
+    </div>
+    <div class="settings-row">
+      <div class="settings-row-info"><div class="settings-row-label">Reset Database</div><div class="settings-row-desc">Recreate clean database</div></div>
+      <div class="settings-row-action"><button class="btn btn-danger" onclick="confirmAction('Reset the entire database?',resetDB)">Reset</button></div>
+    </div>
+  </div>
+  <div class="settings-section">
+    <div class="settings-header">🏗️ Site Management</div>
+    <div class="settings-row">
+      <div class="settings-row-info"><div class="settings-row-label">➕ Add New Site</div><div class="settings-row-desc">Manually add a site to the PM list</div></div>
+      <div class="settings-row-action"><button class="btn btn-primary" style="background:var(--green);box-shadow:0 4px 12px rgba(26,158,90,0.3);" onclick="openAddSiteModal()">Add</button></div>
+    </div>
+    <div class="settings-row" id="custom-sites-row" style="display:none;">
+      <div class="settings-row-info"><div class="settings-row-label">📋 Custom Sites</div><div id="custom-sites-count" class="settings-row-desc">0 custom sites added</div></div>
+      <div class="settings-row-action"><button class="btn btn-secondary" onclick="openManageSitesModal()">Manage</button></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end app-body -->
+
+<!-- BOTTOM NAV -->
+<nav class="nav">
+  <button class="nav-btn active" id="nav-dashboard" onclick="showPage('dashboard')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    DASHBOARD
+  </button>
+  <button class="nav-btn" id="nav-sites" onclick="showPage('sites')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    SITES
+  </button>
+  <button class="nav-btn" id="nav-records" onclick="showPage('records')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    RECORDS
+  </button>
+  <button class="nav-btn" id="nav-settings" onclick="showPage('settings')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+    SETTINGS
+  </button>
+</nav>
+
+<!-- ======== SITE DETAIL / EDIT MODAL ======== -->
+<div class="modal-overlay" id="edit-modal" onclick="closeBgClick(event,'edit-modal')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modal-site-name">–</div>
+    <div class="modal-subtitle" id="modal-site-id">–</div>
+    <div class="modal-district" id="modal-site-district">–</div>
+
+    <!-- Existing record info (shown when record exists) -->
+    <div id="modal-current-info" style="display:none;">
+      <div class="detail-section" id="modal-current-detail"></div>
+    </div>
+
+    <div class="divider" style="margin-bottom:14px;"></div>
+
+    <!-- SCHEDULING STATUS -->
+    <div class="form-group">
+      <div class="form-label">Scheduling</div>
+      <div class="status-group-sched">
+        <button class="status-btn" id="sbtn-booked"   onclick="selectStatus('BOOKED')">📅 BOOKED</button>
+        <button class="status-btn" id="sbtn-planned"  onclick="selectStatus('PLANNED')">🗓 PLANNED</button>
+      </div>
+    </div>
+
+    <!-- PM STATUS -->
+    <div class="form-group">
+      <div class="form-label">PM Status</div>
+      <div class="status-group-pm">
+        <button class="status-btn" id="sbtn-done"     onclick="selectStatus('PM DONE')">✅ DONE</button>
+        <button class="status-btn" id="sbtn-pending"  onclick="selectStatus('PM PENDING')">⏳ PENDING</button>
+        <button class="status-btn" id="sbtn-issues"   onclick="selectStatus('PM ISSUES')">❌ ISSUES</button>
+      </div>
+    </div>
+
+    <!-- QUARTER -->
+    <div class="form-group">
+      <div class="form-label">Quarter</div>
+      <div class="quarter-group">
+        <button class="quarter-btn" id="qbtn-Q1" onclick="selectQuarter('Q1')">Q1</button>
+        <button class="quarter-btn" id="qbtn-Q2" onclick="selectQuarter('Q2')">Q2</button>
+        <button class="quarter-btn" id="qbtn-Q3" onclick="selectQuarter('Q3')">Q3</button>
+        <button class="quarter-btn" id="qbtn-Q4" onclick="selectQuarter('Q4')">Q4</button>
+      </div>
+    </div>
+
+    <!-- NOTES -->
+    <div class="form-group">
+      <div class="form-label">Notes / Remarks</div>
+      <textarea class="form-textarea" id="modal-notes" placeholder="Enter notes, remarks or observations…"></textarea>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="closeModal('edit-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSite()">💾 Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======== RECORDS EDIT MODAL (status only) ======== -->
+<div class="modal-overlay" id="rec-edit-modal" onclick="closeBgClick(event,'rec-edit-modal')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="rec-modal-name">–</div>
+    <div class="modal-subtitle" id="rec-modal-id">–</div>
+    <div class="modal-district" id="rec-modal-district">–</div>
+
+    <div class="form-group">
+      <div class="form-label">Scheduling</div>
+      <div class="status-group-sched">
+        <button class="status-btn" id="rsbtn-booked"  onclick="recSelectStatus('BOOKED')">📅 BOOKED</button>
+        <button class="status-btn" id="rsbtn-planned" onclick="recSelectStatus('PLANNED')">🗓 PLANNED</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <div class="form-label">PM Status</div>
+      <div class="status-group-pm">
+        <button class="status-btn" id="rsbtn-done"    onclick="recSelectStatus('PM DONE')">✅ DONE</button>
+        <button class="status-btn" id="rsbtn-pending" onclick="recSelectStatus('PM PENDING')">⏳ PENDING</button>
+        <button class="status-btn" id="rsbtn-issues"  onclick="recSelectStatus('PM ISSUES')">❌ ISSUES</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <div class="form-label">Quarter</div>
+      <div class="quarter-group">
+        <button class="quarter-btn" id="rqbtn-Q1" onclick="recSelectQuarter('Q1')">Q1</button>
+        <button class="quarter-btn" id="rqbtn-Q2" onclick="recSelectQuarter('Q2')">Q2</button>
+        <button class="quarter-btn" id="rqbtn-Q3" onclick="recSelectQuarter('Q3')">Q3</button>
+        <button class="quarter-btn" id="rqbtn-Q4" onclick="recSelectQuarter('Q4')">Q4</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <div class="form-label">Notes / Remarks</div>
+      <textarea class="form-textarea" id="rec-modal-notes" placeholder="Enter notes…"></textarea>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="closeModal('rec-edit-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveRecordEdit()">💾 Save</button>
+    </div>
+    <div style="margin-top:10px;">
+      <button class="btn btn-danger" onclick="deleteRecord()">🗑 Delete This Record</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== SITES DATA =====================
+const BASE_SITES = [
+  {id:"DAMJG0554",name:"JLN KG PENCALANG",district:"MANJUNG"},
+  {id:"DAMJG0577",name:"BATU 5 JLN LEKIR",district:"MANJUNG"},
+  {id:"DAMJG0601",name:"PRSN VENICE MANJUNG 5",district:"MANJUNG"},
+  {id:"DAMJG0563",name:"JLN CHANGKAT JERING SG TIRAM",district:"MANJUNG"},
+  {id:"DAMJG0565",name:"KG BAHARU LUMUT",district:"MANJUNG"},
+  {id:"DAMJG0529",name:"MASJID ALI KHWAN",district:"MANJUNG"},
+  {id:"DAMJG0538",name:"SK SMP GEMPAT SITIAWAN",district:"MANJUNG"},
+  {id:"DAMJG0591",name:"SK SITIAWAN",district:"MANJUNG"},
+  {id:"DAMJG0522",name:"NGA FOOTING SONS",district:"MANJUNG"},
+  {id:"DAMJG0608",name:"SK GUGUSAN LEKIR",district:"MANJUNG"},
+  {id:"DAMJG0545",name:"TOKONG SIMPANG DUA",district:"MANJUNG"},
+  {id:"DAMJG0521",name:"LRG BLK GK KG KOH",district:"MANJUNG"},
+  {id:"DAMJG0611",name:"JLN LEO",district:"MANJUNG"},
+  {id:"DAMJG0547",name:"JLN KG SITIAWAN DALAM",district:"MANJUNG"},
+  {id:"DAMJG0574",name:"TMN MANJUNG BARU",district:"MANJUNG"},
+  {id:"DAMJG0609",name:"JLN SEMARAK API",district:"MANJUNG"},
+  {id:"DAMJG0550",name:"SK KG DATO SERI KAMARUDDIN",district:"MANJUNG"},
+  {id:"DAMJG0597",name:"JLN KG LUMUT KIRI",district:"MANJUNG"},
+  {id:"DAMJG0525",name:"JLN PANTAI REMIS AYER TAWAR",district:"MANJUNG"},
+  {id:"DAMJG0527",name:"TMN PERMATA AYER TAWAR",district:"MANJUNG"},
+  {id:"DAMJG0560",name:"SK SERI BAYU",district:"MANJUNG"},
+  {id:"DAMJG0566",name:"SMK SAMUDERA",district:"MANJUNG"},
+  {id:"DAMJG0542",name:"WISMA YUNEH HUAT",district:"MANJUNG"},
+  {id:"DAMJG0610",name:"JLN RIA JAYA 1",district:"MANJUNG"},
+  {id:"DAMJG0533",name:"TMN BUKIT MAJU 1 LUMUT",district:"MANJUNG"},
+  {id:"DAMJG0561",name:"JLN TELUK MURUH",district:"MANJUNG"},
+  {id:"DAMJG0553",name:"PEKAN GURNEY",district:"MANJUNG"},
+  {id:"DAMJG0590",name:"73 JLN SIPUTEH BATU HAMPAR",district:"MANJUNG"},
+  {id:"DAMJG0531",name:"JLN LEKIR KG KOH",district:"MANJUNG"},
+  {id:"DAMJG0540",name:"JLN SIPUTEH BATU HAMPAR",district:"MANJUNG"},
+  {id:"DAMJG0763",name:"PANGKOR LAUT WATER TANK",district:"MANJUNG"},
+  {id:"DAMJG0764",name:"PANGKOR LAUT GENSET",district:"MANJUNG"},
+  {id:"DAMJG0580",name:"JLN JETTY COMPLEX",district:"MANJUNG"},
+  {id:"DAMJG0551",name:"KG SG WANGI",district:"MANJUNG"},
+  {id:"DAMJG0557",name:"MASJID MAHMUDIAH",district:"MANJUNG"},
+  {id:"DAMJG0524",name:"TM AYER TAWAR",district:"MANJUNG"},
+  {id:"DAMJG0567",name:"JLN SULTAN IDRIS SHAH",district:"MANJUNG"},
+  {id:"DAMJG0528",name:"TM IBU SAWAT LUMUT",district:"MANJUNG"},
+  {id:"DAMJG0564",name:"TKC SOUTHERN",district:"MANJUNG"},
+  {id:"DAMJG0548",name:"JLN SERI MANJUNG 1C6",district:"MANJUNG"},
+  {id:"DAMJG0573",name:"APTA 28 PGK LNT LDM",district:"MANJUNG"},
+  {id:"DAMJG0582",name:"JLN BERINGIN TMN SRI LEKIR",district:"MANJUNG"},
+  {id:"DAMJG0532",name:"JLN BERJAYA 1",district:"MANJUNG"},
+  {id:"DAMJG0571",name:"MYTV TMN PULAU PANGKOR",district:"MANJUNG"},
+  {id:"DAMJG0537",name:"WISMA SAMUDERA LUMUT",district:"MANJUNG"},
+  {id:"DAMJG0543",name:"IBU SAWAT TM SITIAWAN",district:"MANJUNG"},
+  {id:"DAMJG0592",name:"PANGKOR CORAL BAY RESORT",district:"MANJUNG"},
+  {id:"DAMJG0541",name:"AYER TAWAR",district:"MANJUNG"},
+  {id:"DAMJG0556",name:"BB SAP",district:"MANJUNG"},
+  {id:"DAMJG0568",name:"IBU SAWAT TM PANTAI REMIS",district:"MANJUNG"},
+  {id:"DAMJG0562",name:"STDMJ LPB DRM ANJUNG",district:"MANJUNG"},
+  {id:"DAMJG0546",name:"KG AYER TAWAR",district:"MANJUNG"},
+  {id:"DAMJG0596",name:"SK NAKHODA MUHAMMAD TAIB",district:"MANJUNG"},
+  {id:"DAMJG0526",name:"SG WANGI PLANTATION",district:"MANJUNG"},
+  {id:"DAMJG0579",name:"JALAN PERMATA 8",district:"MANJUNG"},
+  {id:"DAMJG0530",name:"SITIAWAN PERAK",district:"MANJUNG"},
+  {id:"DAMJG0589",name:"PANTAI REMIS",district:"MANJUNG"},
+  {id:"DAMJG0534",name:"LUMUT",district:"MANJUNG"},
+  {id:"DAMJG0578",name:"SRI PATHIRAKALIAMMAN TEMPLE",district:"MANJUNG"},
+  {id:"DAMJG0598",name:"SITIAWAN",district:"MANJUNG"},
+  {id:"DAMJG0581",name:"JLN TELUK BATIK",district:"MANJUNG"},
+  {id:"DAMJG0602",name:"JLN KG PENCALANG 1",district:"MANJUNG"},
+  {id:"DAMJG0599",name:"JLN CHANGKAT JERING",district:"MANJUNG"},
+  {id:"DAMJG0558",name:"DESA MERBAU",district:"MANJUNG"},
+  {id:"DAMJG0782",name:"JLN VENICE RAYA 2",district:"MANJUNG"},
+  {id:"DAMJG0536",name:"JLN CKT JERING SRI MANJUNG",district:"MANJUNG"},
+  {id:"DAMJG0559",name:"PERSIMPANGAN JLN 1",district:"MANJUNG"},
+  {id:"DAHPK0073",name:"SK KG BAHAGIA",district:"TELUK INTAN"},
+  {id:"DAHPK0080",name:"SMK ABDUL RAHMAN TALIB",district:"TELUK INTAN"},
+  {id:"DAHPK0083",name:"SMK SERI PERAK",district:"TELUK INTAN"},
+  {id:"DAHPK0106",name:"SK DATO LAKSAMANA RAJA MAHKOTA",district:"TELUK INTAN"},
+  {id:"DAHPK0072",name:"SMK DATO SAGOR",district:"TELUK INTAN"},
+  {id:"DAHPK0105",name:"SK SERI SETIA",district:"TELUK INTAN"},
+  {id:"DAHPK0096",name:"1861 JLN MANGGIS",district:"TELUK INTAN"},
+  {id:"DAHPK0097",name:"JLN WOO SAI KHONG",district:"TELUK INTAN"},
+  {id:"DAHPK0090",name:"SURAU JEMAAH DESA BAKTI",district:"TELUK INTAN"},
+  {id:"DAHPK0101",name:"JLN KG SELABAK",district:"TELUK INTAN"},
+  {id:"DAHPK0094",name:"MASJID INDIA MUSLIM TELUK INTAN",district:"TELUK INTAN"},
+  {id:"DAHPK0107",name:"JLN TELUK INTAN BIDOR",district:"TELUK INTAN"},
+  {id:"DAHPK0092",name:"MADRASAH ALIKHLASIAH",district:"TELUK INTAN"},
+  {id:"DAHPK0085",name:"JLN KG BANJAR",district:"TELUK INTAN"},
+  {id:"DAHPK0082",name:"ANSON HOTEL",district:"TELUK INTAN"},
+  {id:"DAHPK0074",name:"TELUK INTAN",district:"TELUK INTAN"},
+  {id:"DAHPK0075",name:"SK DATO YAHYA SUBBAN",district:"TELUK INTAN"},
+  {id:"DAHPK0065",name:"KG LANGKAP",district:"TELUK INTAN"},
+  {id:"DAHPK0087",name:"IBU SAWAT TM TELUK INTAN",district:"TELUK INTAN"},
+  {id:"DAHPK0103",name:"TM CHENDERONG BALAI",district:"TELUK INTAN"},
+  {id:"DAHPK0059",name:"LRG 8 BKG BAHAGIA",district:"TELUK INTAN"},
+  {id:"DAHPK0068",name:"TMN MUHIBBAH",district:"TELUK INTAN"},
+  {id:"DAHPK0084",name:"LRG MERAK 1",district:"TELUK INTAN"},
+  {id:"DAHPK0100",name:"JLN TELUK INTAN",district:"TELUK INTAN"},
+  {id:"DAHPK0071",name:"KG SG BT SUNGAI MANIK",district:"TELUK INTAN"},
+  {id:"DAHPK0093",name:"JLN MERBUK",district:"TELUK INTAN"},
+  {id:"DABAG0677",name:"SK HUTAN MELINTANG",district:"BAGAN DATUK"},
+  {id:"DABAG0691",name:"MASJID ALAU LA BAGAN DATUK",district:"BAGAN DATUK"},
+  {id:"DABAG0683",name:"FORESNEST BIOTECH TELUK BULOH",district:"BAGAN DATUK"},
+  {id:"DABAG0675",name:"JLN HUTAN MELINTANG",district:"BAGAN DATUK"},
+  {id:"DABAG0679",name:"PRSN DESA 6",district:"BAGAN DATUK"},
+  {id:"DABAG0686",name:"TMN MELINTANG UTAMA",district:"BAGAN DATUK"},
+  {id:"DABAG0680",name:"PARIT 11 BATU ENAM BELAS",district:"BAGAN DATUK"},
+  {id:"DABAG0676",name:"JLN KG PARIT 21",district:"BAGAN DATUK"},
+  {id:"DABAG0688",name:"JLN KANCIL 3",district:"BAGAN DATUK"},
+  {id:"DABAG0780",name:"JLN SIMPANG EMPAT BAGAN DATUK",district:"BAGAN DATUK"},
+  {id:"DABAG0776",name:"TM BAGAN DATOH",district:"BAGAN DATUK"},
+  {id:"DABAG0779",name:"NEAR SMK TUN ABDUL RAZAK",district:"BAGAN DATUK"},
+  {id:"DABAG0777",name:"SMSNS BAGAN DATOH",district:"BAGAN DATUK"},
+  {id:"DABAG0781",name:"SJK C SPG TIGA",district:"BAGAN DATUK"},
+  {id:"DABAG0786",name:"SNG SUMUN",district:"BAGAN DATUK"},
+  {id:"DABTP0038",name:"JLN KIB 4",district:"BATANG PADANG"},
+  {id:"DABTP0024",name:"SK SATU TAPAH",district:"BATANG PADANG"},
+  {id:"DABTP0015",name:"JLN UTAMA KG BAHARUL DG BANIR",district:"BATANG PADANG"},
+  {id:"DABTP0044",name:"JLN BESAR FELDA GUNUNG BESOUT",district:"BATANG PADANG"},
+  {id:"DABTP0047",name:"FELDA TROLAK UTARA",district:"BATANG PADANG"},
+  {id:"DABTP0001",name:"TMN UNIVERSITI WALLAGONIA",district:"BATANG PADANG"},
+  {id:"DABTP0020",name:"JLN TELUK INTAN",district:"BATANG PADANG"},
+  {id:"DABTP0052",name:"JLN BESAR TMN TAPAH JAYA",district:"BATANG PADANG"},
+  {id:"DABTP0011",name:"JLN PAHANG TAPAH",district:"BATANG PADANG"},
+  {id:"DABTP0017",name:"TMN SRIBUNGA",district:"BATANG PADANG"},
+  {id:"DABTP0025",name:"JLN SUNGKAI TMN PERMAI",district:"BATANG PADANG"},
+  {id:"DABTP0050",name:"59 JLN PAHANG",district:"BATANG PADANG"},
+  {id:"DABTP0013",name:"BGN TANAH KEANG",district:"BATANG PADANG"},
+  {id:"DABTP0031",name:"LDG BIKAM",district:"BATANG PADANG"},
+  {id:"DABTP0014",name:"IBU SAWAT TM TAPAH",district:"BATANG PADANG"},
+  {id:"DABTP0036",name:"KAMPUNG BATU TIGA",district:"BATANG PADANG"},
+  {id:"DABTP0027",name:"BIDOR",district:"BATANG PADANG"},
+  {id:"DABTP0054",name:"JLN KG BATU MASJID",district:"BATANG PADANG"},
+  {id:"DAMLM0752",name:"JLN KETOYONG",district:"TANJUNG MALIM"},
+  {id:"DAMLM0750",name:"SK PROTON CITY",district:"TANJUNG MALIM"},
+  {id:"DAMLM0733",name:"KG SMP GEMPAT",district:"TANJUNG MALIM"},
+  {id:"DAMLM0734",name:"JLN WANGSA UTAMA",district:"TANJUNG MALIM"},
+  {id:"DAMLM0748",name:"TMN BEHRANG JATI",district:"TANJUNG MALIM"},
+  {id:"DAMLM0729",name:"JLN BIE 114",district:"TANJUNG MALIM"},
+  {id:"DAMLM0732",name:"IBU SAWAT TANJUNG MALIM",district:"TANJUNG MALIM"},
+  {id:"DAMLM0746",name:"FELDA SG BEHRANG",district:"TANJUNG MALIM"},
+  {id:"DAMLM0747",name:"JLN WAWASAN INDUSTRI 5",district:"TANJUNG MALIM"},
+  {id:"DAMLM0749",name:"TM SLIM RIVER",district:"TANJUNG MALIM"},
+  {id:"DAMLM0731",name:"LBH RAYA BEHRANG STESEN TJG MALIM",district:"TANJUNG MALIM"},
+  {id:"DAMLM0745",name:"SUMMIT SIGNATURE",district:"TANJUNG MALIM"},
+  {id:"DAMLM0770",name:"JLN KEMPAS PROTON CITY",district:"TANJUNG MALIM"},
+  {id:"DAMLM0742",name:"LBH RAYA BEHRANG STESEN",district:"TANJUNG MALIM"},
+  {id:"DAMLM0744",name:"PROTON CITY",district:"TANJUNG MALIM"},
+  {id:"DAMLM0737",name:"JLN KAMPUNG BALUN",district:"TANJUNG MALIM"},
+  {id:"DAMLM0730",name:"JLN BERNAM 1 TAMAN BERNAM BARU",district:"TANJUNG MALIM"},
+  {id:"DAMLM0735",name:"PROTON CITY HIGHWAY",district:"TANJUNG MALIM"},
+  {id:"DAMLM0738",name:"JLN KG BALUN",district:"TANJUNG MALIM"},
+  {id:"DAPKT0622",name:"TM KG GAJAH",district:"PERAK TENGAH"},
+  {id:"DAPKT0641",name:"JLN MANGGIS 8",district:"PERAK TENGAH"},
+  {id:"DAPKT0631",name:"KG BUKIT CHAWI",district:"PERAK TENGAH"},
+  {id:"DAPKT0612",name:"SURAU ALI KHLAS",district:"PERAK TENGAH"},
+  {id:"DCCAM0122",name:"JLN CORINA 12",district:"CAMERON HIGHLANDS"},
+  {id:"DCCAM0124",name:"PUNCAK ARABELLA",district:"CAMERON HIGHLANDS"},
+  {id:"DCCAM0125",name:"JLN RINGLET SG KOYAN",district:"CAMERON HIGHLANDS"},
+  {id:"DCCAM0130",name:"TMN RINGLET",district:"CAMERON HIGHLANDS"},
+  {id:"DCCAM0118",name:"JLN BESAR TMN RINGLET",district:"CAMERON HIGHLANDS"},
+  {id:"DCCAM0120",name:"TMN TRINGKAP",district:"CAMERON HIGHLANDS"},
+  {id:"DCCAM0119",name:"KG RAJAT NHRATA",district:"CAMERON HIGHLANDS"},
+  {id:"DCCAM0110",name:"BRINCHANG",district:"CAMERON HIGHLANDS"},
+  {id:"DCCAM0121",name:"COPTHORNE HOTEL CAMERON HIGHLANDS",district:"CAMERON HIGHLANDS"},
+  {id:"DCCAM0114",name:"TANAH RATA",district:"CAMERON HIGHLANDS"},
+  {id:"DCCAM0116",name:"KUALA TERLA",district:"CAMERON HIGHLANDS"},
+  {id:"DCCAM0123",name:"JLN BESAR BRINCHANG",district:"CAMERON HIGHLANDS"},
+  {id:"DCCAM0128",name:"SUNGAI BERTAM",district:"CAMERON HIGHLANDS"},
+];
+let SITES=[...BASE_SITES];
+
+// ===================== DB =====================
+let db;
+function initDB(){
+  return new Promise((res,rej)=>{
+    const req=indexedDB.open('PMINFODB',4);
+    req.onupgradeneeded=e=>{
+      const d=e.target.result;
+      if(!d.objectStoreNames.contains('pm_records')){
+        const s=d.createObjectStore('pm_records',{keyPath:'site_id'});
+        s.createIndex('status','status',{unique:false});
+        s.createIndex('quarter','quarter',{unique:false});
+        s.createIndex('updated_at','updated_at',{unique:false});
+      }
+      if(!d.objectStoreNames.contains('custom_sites')){
+        d.createObjectStore('custom_sites',{keyPath:'id'});
+      }
+    };
+    req.onsuccess=e=>{db=e.target.result;res(db);};
+    req.onerror=e=>rej(e);
+  });
+}
+function dbGet(id){return new Promise((r,j)=>{const req=db.transaction('pm_records','readonly').objectStore('pm_records').get(id);req.onsuccess=e=>r(e.target.result||null);req.onerror=e=>j(e);});}
+function dbPut(rec){return new Promise((r,j)=>{const req=db.transaction('pm_records','readwrite').objectStore('pm_records').put(rec);req.onsuccess=e=>r(e.target.result);req.onerror=e=>j(e);});}
+function dbDelete(id){return new Promise((r,j)=>{const req=db.transaction('pm_records','readwrite').objectStore('pm_records').delete(id);req.onsuccess=()=>r();req.onerror=e=>j(e);});}
+function dbGetAll(){return new Promise((r,j)=>{const req=db.transaction('pm_records','readonly').objectStore('pm_records').getAll();req.onsuccess=e=>r(e.target.result||[]);req.onerror=e=>j(e);});}
+function dbClear(){return new Promise((r,j)=>{const req=db.transaction('pm_records','readwrite').objectStore('pm_records').clear();req.onsuccess=()=>r();req.onerror=e=>j(e);});}
+
+// Custom sites store
+function csGetAll(){return new Promise((r,j)=>{const req=db.transaction('custom_sites','readonly').objectStore('custom_sites').getAll();req.onsuccess=e=>r(e.target.result||[]);req.onerror=e=>j(e);});}
+function csPut(s){return new Promise((r,j)=>{const req=db.transaction('custom_sites','readwrite').objectStore('custom_sites').put(s);req.onsuccess=e=>r(e.target.result);req.onerror=e=>j(e);});}
+function csDelete(id){return new Promise((r,j)=>{const req=db.transaction('custom_sites','readwrite').objectStore('custom_sites').delete(id);req.onsuccess=()=>r();req.onerror=e=>j(e);});}
+
+// ===================== SITE MAP =====================
+const SITE_MAP={};
+function rebuildSiteMap(){Object.keys(SITE_MAP).forEach(k=>delete SITE_MAP[k]);SITES.forEach(s=>SITE_MAP[s.id]=s);}
+rebuildSiteMap();
+
+async function loadCustomSites(){
+  const custom=await csGetAll();
+  SITES=[...BASE_SITES,...custom];
+  rebuildSiteMap();
+}
+
+// ===================== STATE =====================
+let currentSite=null, selectedStatus='', selectedQuarter='';
+let recCurrentSite=null, recSelectedStatus='', recSelectedQuarter='';
+let dashFilterVal='all', siteFilterVal='all';
+let recFilterVal='all', recStatusFilterVal='all';
+let dashSearchVal='';
+
+// ===================== NAV =====================
+function showPage(p){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(x=>x.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  document.getElementById('nav-'+p).classList.add('active');
+  if(p==='dashboard') refreshDashboard();
+  if(p==='sites') renderSiteList();
+  if(p==='records') renderRecords();
+  if(p==='settings') updateSettingsInfo();
+}
+
+// ===================== HELPERS =====================
+function fmtTime(iso){
+  if(!iso) return '';
+  return new Date(iso).toLocaleString('en-MY',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+function fmtDate(iso){
+  if(!iso) return '';
+  return new Date(iso).toLocaleDateString('en-MY',{day:'2-digit',month:'short',year:'numeric'});
+}
+function statusBadgeClass(s){
+  if(s==='PM DONE') return 'badge-done';
+  if(s==='PM PENDING') return 'badge-pending';
+  if(s==='PM ISSUES') return 'badge-issues';
+  if(s==='BOOKED') return 'badge-booked';
+  if(s==='PLANNED') return 'badge-planned';
+  return 'badge-none';
+}
+function dotClass(s){
+  if(s==='PM DONE') return 'dot-done';
+  if(s==='PM PENDING') return 'dot-pending';
+  if(s==='PM ISSUES') return 'dot-issues';
+  if(s==='BOOKED') return 'dot-booked';
+  if(s==='PLANNED') return 'dot-planned';
+  return 'dot-none';
+}
+function recordItemClass(s){
+  if(s==='PM DONE') return 'done';
+  if(s==='PM PENDING') return 'pending';
+  if(s==='PM ISSUES') return 'issues';
+  if(s==='BOOKED') return 'booked';
+  if(s==='PLANNED') return 'planned';
+  return '';
+}
+
+// ===================== DASHBOARD =====================
+async function refreshDashboard(){
+  const records=await dbGetAll();
+  const rmap={};records.forEach(r=>rmap[r.site_id]=r);
+
+  let done=0,pending=0,issues=0;
+  const qs={Q1:{done:0,pending:0,issues:0},Q2:{done:0,pending:0,issues:0},Q3:{done:0,pending:0,issues:0},Q4:{done:0,pending:0,issues:0}};
+  records.forEach(r=>{
+    if(r.status==='PM DONE') done++;
+    else if(r.status==='PM PENDING') pending++;
+    else if(r.status==='PM ISSUES') issues++;
+    if(r.quarter && qs[r.quarter]){
+      if(r.status==='PM DONE') qs[r.quarter].done++;
+      else if(r.status==='PM PENDING') qs[r.quarter].pending++;
+      else if(r.status==='PM ISSUES') qs[r.quarter].issues++;
+    }
+  });
+
+  document.getElementById('stat-total').textContent=SITES.length;
+  document.getElementById('stat-done').textContent=done;
+  document.getElementById('stat-pending').textContent=pending;
+  document.getElementById('stat-issues').textContent=issues;
+
+  // Count booked & planned for bars
+  let booked=0,planned=0;
+  records.forEach(r=>{
+    if(r.status==='BOOKED') booked++;
+    else if(r.status==='PLANNED') planned++;
+  });
+
+  const total=SITES.length;
+
+  // Current quarter detection
+  const _m=new Date().getMonth();
+  const currentQ=_m<3?'Q1':_m<6?'Q2':_m<9?'Q3':'Q4';
+  const qPeriod={Q1:'Jan–Mar',Q2:'Apr–Jun',Q3:'Jul–Sep',Q4:'Oct–Dec'}[currentQ];
+
+  // Filter records for current quarter only (PM Completion card)
+  const qRecs=records.filter(r=>r.quarter===currentQ);
+  const qDone=qRecs.filter(r=>r.status==='PM DONE').length;
+  const qPending=qRecs.filter(r=>r.status==='PM PENDING').length;
+  const qIssues=qRecs.filter(r=>r.status==='PM ISSUES').length;
+  const qBooked=qRecs.filter(r=>r.status==='BOOKED').length;
+  const qPlanned=qRecs.filter(r=>r.status==='PLANNED').length;
+  const qTotal=qRecs.length;
+
+  // --- OVERVIEW CARD (current quarter) ---
+  const pct=qTotal?Math.round(qDone/qTotal*100):0;
+  const ovEy=document.getElementById('ov-eyebrow');
+  if(ovEy) ovEy.textContent=currentQ+' Completion · '+qPeriod;
+  const ovPct=document.getElementById('ov-pct');
+  if(ovPct) ovPct.innerHTML=pct+'<span class="ov-pct-unit">%</span>';
+  const ovSub=document.getElementById('ov-sublabel');
+  if(ovSub) ovSub.textContent=qDone+' of '+qTotal+' '+currentQ+' sites completed';
+  const ovTot=document.getElementById('ov-total-num');
+  if(ovTot) ovTot.textContent=qTotal||'–';
+  const ovTotLbl=document.querySelector('.ov-total-lbl');
+  if(ovTotLbl) ovTotLbl.textContent=currentQ+' Sites';
+
+  // Stacked bar — % of current quarter sites
+  function setW(id,pctVal){const el=document.getElementById(id);if(el) setTimeout(()=>el.style.width=pctVal+'%',80);}
+  const dP=qTotal?qDone/qTotal*100:0;
+  const pP=qTotal?qPending/qTotal*100:0;
+  const iP=qTotal?qIssues/qTotal*100:0;
+  const bP=qTotal?qBooked/qTotal*100:0;
+  const plP=qTotal?qPlanned/qTotal*100:0;
+  setW('ov-seg-done',   dP);
+  setW('ov-seg-pending',pP);
+  setW('ov-seg-issues', iP);
+  setW('ov-seg-booked', bP);
+  setW('ov-seg-planned',plP);
+  const noneEl=document.getElementById('ov-seg-none');
+  if(noneEl) noneEl.style.flex=(dP+pP+iP+bP+plP)>=99?'0':'1';
+
+  // --- STATUS BREAKDOWN BARS ---
+  const maxS=Math.max(done,pending,issues,booked,planned,1);
+  function setSBar(sfx,val){
+    const f=document.getElementById('sbf-'+sfx);
+    if(f) setTimeout(()=>f.style.width=(val/maxS*100)+'%',80);
+    const n=document.getElementById('sbn-'+sfx);
+    if(n) n.textContent=val;
+  }
+  setSBar('done',done);
+  setSBar('pending',pending);
+  setSBar('issues',issues);
+  setSBar('booked',booked);
+  setSBar('planned',planned);
+
+  ['Q1','Q2','Q3','Q4'].forEach(q=>{
+    const k=q.toLowerCase();
+    const s=qs[q]; const t=s.done+s.pending+s.issues;
+    document.getElementById(k+'-total').textContent=t;
+    document.getElementById(k+'-done').textContent=s.done;
+    document.getElementById(k+'-pending').textContent=s.pending;
+    document.getElementById(k+'-issues').textContent=s.issues;
+    // Bar header total
+    const bt=document.getElementById('qbt-'+k); if(bt) bt.textContent=t;
+    // Quarter stacked bar fills
+    const base=Math.max(t,1);
+    setTimeout(()=>{
+      const dd=document.getElementById('qbar-done-'+k);    if(dd) dd.style.width=(s.done/base*100)+'%';
+      const pp=document.getElementById('qbar-pending-'+k); if(pp) pp.style.width=(s.pending/base*100)+'%';
+      const ii=document.getElementById('qbar-issues-'+k);  if(ii) ii.style.width=(s.issues/base*100)+'%';
+    },80);
+  });
+
+  // Latest updates — fixed: always show, clickable, shows quarter badge
+  const sorted=records.filter(r=>r.updated_at).sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at)).slice(0,10);
+  const latestEl=document.getElementById('dash-latest-list');
+  if(!sorted.length){
+    latestEl.innerHTML=`<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><p>No updates yet.</p></div>`;
+  } else {
+    latestEl.innerHTML=sorted.map(r=>{
+      const site=SITE_MAP[r.site_id];
+      const name=site?site.name:r.site_id;
+      return `<div class="update-item" onclick="openEditModal('${r.site_id}')">
+        <div class="site-status-dot ${dotClass(r.status)}"></div>
+        <div class="update-info">
+          <div class="update-id">${r.site_id}</div>
+          <div class="update-name">${name}</div>
+          <div style="display:flex;gap:4px;margin-top:2px;">
+            ${r.quarter?`<span class="badge badge-q" style="font-size:9px;">${r.quarter}</span>`:''}
+            <span style="font-size:10px;color:var(--text2);">${fmtDate(r.updated_at)}</span>
+          </div>
+        </div>
+        <span class="badge ${statusBadgeClass(r.status)}" style="font-size:9px;">${r.status||''}</span>
+      </div>`;
+    }).join('');
+  }
+
+  // Render search/filter results using the same rmap
+  renderDashResults(rmap);
+}
+
+function onDashSearch(val){
+  dashSearchVal=val.trim();
+  document.getElementById('dash-search-clear').className='search-clear'+(dashSearchVal?' visible':'');
+  refreshDashboard();
+}
+function clearDashSearch(){
+  document.getElementById('dash-search').value='';
+  dashSearchVal='';
+  document.getElementById('dash-search-clear').className='search-clear';
+  refreshDashboard();
+}
+function setDashFilter(f,el){
+  dashFilterVal=f;
+  document.querySelectorAll('#dash-filter-row .pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  refreshDashboard();
+}
+
+function renderDashResults(rmap){
+  const q=dashSearchVal.toLowerCase();
+  const isFiltered=(dashFilterVal!=='all');
+  const hasSearch=q.length>0;
+  const showResults=isFiltered||hasSearch;
+
+  const resultsDiv=document.getElementById('dash-search-results');
+  const latestCard=document.getElementById('dash-latest-card');
+
+  if(!showResults){
+    resultsDiv.style.display='none';
+    latestCard.style.display='';
+    return;
+  }
+  resultsDiv.style.display='';
+  // Hide latest only when searching; keep visible when just filtering
+  latestCard.style.display=hasSearch?'none':'';
+
+  let filtered=SITES.filter(s=>{
+    const rec=rmap[s.id];
+    const status=rec?rec.status:'';
+    const quarter=rec?(rec.quarter||''):'';
+    const notes=rec?(rec.notes||''):'';
+    const matchFilter=dashFilterVal==='all'||status===dashFilterVal;
+    const matchSearch=!hasSearch || siteMatches(q, s, status, quarter, notes);
+    return matchFilter&&matchSearch;
+  });
+
+  const listEl=document.getElementById('dash-results-list');
+  if(!filtered.length){listEl.innerHTML=`<div class="empty"><p>No sites found.</p></div>`;return;}
+  listEl.innerHTML=filtered.slice(0,50).map(s=>siteItemHTML(s,rmap[s.id],'openEditModal')).join('');
+}
+
+// ===================== SITE LIST =====================
+function onSiteSearch(val){
+  document.getElementById('site-search-clear').className='search-clear'+(val.trim()?' visible':'');
+  renderSiteList();
+}
+function clearSiteSearch(){
+  document.getElementById('site-search').value='';
+  document.getElementById('site-search-clear').className='search-clear';
+  renderSiteList();
+}
+function setSiteFilter(f,el){
+  siteFilterVal=f;
+  document.querySelectorAll('#site-filter-row .pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  renderSiteList();
+}
+
+// Smart site search: substring, number-only, letters-only, sorted-char, status/notes
+function siteMatches(q, s, status, quarter, notes){
+  if(!q) return true;
+  const id=s.id.toLowerCase();
+  const name=s.name.toLowerCase();
+  const dist=s.district.toLowerCase();
+
+  // 1. Direct substring — "DAMJG0591" or partial "0591" or "damjg"
+  if(id.includes(q)||name.includes(q)||dist.includes(q)) return true;
+
+  // 2. Split query into letters and digits, match each part independently
+  const qLetters=q.replace(/[^a-z]/g,'');
+  const qDigits=q.replace(/\D/g,'');
+  const idLetters=id.replace(/[^a-z]/g,'');   // e.g. "damjg"
+  const idDigits=id.replace(/\D/g,'');         // e.g. "0591"
+
+  // Letters: all typed letters exist in ID letter-prefix (consume each match)
+  function allCharsIn(query, target){
+    let t=target;
+    return [...query].every(c=>{
+      const i=t.indexOf(c);
+      if(i===-1) return false;
+      t=t.slice(0,i)+t.slice(i+1);
+      return true;
+    });
+  }
+
+  const lettersMatch= !qLetters || allCharsIn(qLetters, idLetters);
+  const digitsMatch=  !qDigits  || allCharsIn(qDigits,  idDigits);
+
+  // Both parts must match (if present)
+  if(lettersMatch && digitsMatch && (qLetters||qDigits)) return true;
+
+  // 3. Status / quarter / notes
+  if(status.toLowerCase().includes(q)) return true;
+  if(quarter.toLowerCase().includes(q)) return true;
+  if(notes.toLowerCase().includes(q)) return true;
+
+  return false;
+}
+
+async function renderSiteList(){
+  const q=(document.getElementById('site-search').value||'').trim().toLowerCase();
+  const records=await dbGetAll();
+  const rmap={};records.forEach(r=>rmap[r.site_id]=r);
+
+  let filtered=SITES.filter(s=>{
+    const rec=rmap[s.id];
+    const status=rec?rec.status:'';
+    const quarter=rec?(rec.quarter||''):'';
+    const notes=rec?(rec.notes||''):'';
+    // When searching by text, ignore status filter — search all sites
+    const matchFilter= q ? true :
+      siteFilterVal==='all'
+      ||(siteFilterVal==='none'&&!rec)
+      ||status===siteFilterVal;
+    return matchFilter && siteMatches(q, s, status, quarter, notes);
+  });
+
+  const container=document.getElementById('site-list-container');
+  if(!filtered.length){
+    container.innerHTML=`<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><p>No sites match.</p></div>`;
+    return;
+  }
+
+  const districts=[...new Set(filtered.map(s=>s.district))];
+  container.innerHTML=districts.map(d=>{
+    const sites=filtered.filter(s=>s.district===d);
+    return `<div class="district-label">📍 ${d} &nbsp;(${sites.length})</div>`
+      +sites.map(s=>siteItemHTML(s,rmap[s.id],'openEditModal')).join('');
+  }).join('');
+}
+
+function siteItemHTML(site,rec,clickFn){
+  const status=rec?rec.status:'';
+  const quarter=rec?rec.quarter:'';
+  const dc=dotClass(status);
+  const bc=statusBadgeClass(status);
+  const badgeText=status||'NO STATUS';
+  return `<div class="site-item" onclick="${clickFn}('${site.id}')">
+    <div class="site-status-dot ${dc}"></div>
+    <div class="site-info">
+      <div class="site-id">${site.id}</div>
+      <div class="site-name">${site.name}</div>
+      <div class="site-meta">
+        <span class="badge ${bc}">${badgeText}</span>
+        ${quarter?`<span class="badge badge-q" style="font-weight:700;">${quarter}</span>`:'<span class="badge badge-none" style="font-size:9px;">NO Q</span>'}
+        <span class="badge badge-district">${site.district}</span>
+      </div>
+    </div>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2" style="flex-shrink:0;opacity:0.7;"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+  </div>`;
+}
+
+// ===================== EDIT MODAL (Sites page) =====================
+async function openEditModal(siteId){
+  const site=SITE_MAP[siteId];
+  if(!site) return;
+  currentSite=site;
+  const rec=await dbGet(siteId);
+  selectedStatus=rec?rec.status:'';
+  selectedQuarter=rec?rec.quarter:'';
+
+  document.getElementById('modal-site-name').textContent=site.name;
+  document.getElementById('modal-site-id').textContent=site.id;
+  document.getElementById('modal-site-district').textContent='📍 '+site.district;
+  document.getElementById('modal-notes').value=rec?(rec.notes||''):'';
+
+
+  // Show current record info — QUARTER shown prominently first
+  const infoDiv=document.getElementById('modal-current-info');
+  const detailDiv=document.getElementById('modal-current-detail');
+  if(rec){
+    infoDiv.style.display='';
+    detailDiv.innerHTML=`
+      <div class="detail-row">
+        <span class="detail-key">Quarter</span>
+        <span class="detail-val">${rec.quarter?`<span class="badge badge-q" style="font-size:13px;padding:4px 14px;letter-spacing:1px;">${rec.quarter}</span>`:'<span style="color:var(--text2);">Not Set</span>'}</span>
+      </div>
+      <div class="detail-row"><span class="detail-key">PM Status</span><span class="detail-val"><span class="badge ${statusBadgeClass(rec.status)}">${rec.status||'–'}</span></span></div>
+      <div class="detail-row"><span class="detail-key">Last Updated</span><span class="detail-val">${fmtTime(rec.updated_at)}</span></div>
+      ${rec.notes?`<div class="detail-row"><span class="detail-key">Notes</span><span class="detail-val" style="font-style:italic;font-size:12px;">${rec.notes}</span></div>`:''}
+    `;
+  } else {
+    infoDiv.style.display='none';
+  }
+
+  updateModalStatusBtns();
+  updateModalQuarterBtns();
+  document.getElementById('edit-modal').classList.add('open');
+}
+
+function selectStatus(s){selectedStatus=s;updateModalStatusBtns();}
+function selectQuarter(q){selectedQuarter=q;updateModalQuarterBtns();}
+
+function updateModalStatusBtns(){
+  const map={done:'PM DONE',pending:'PM PENDING',issues:'PM ISSUES',booked:'BOOKED',planned:'PLANNED'};
+  Object.entries(map).forEach(([key,val])=>{
+    const el=document.getElementById('sbtn-'+key);
+    if(!el) return;
+    el.className='status-btn'+(selectedStatus===val?' sel-'+key:'');
+  });
+}
+function updateModalQuarterBtns(){
+  ['Q1','Q2','Q3','Q4'].forEach(q=>{
+    document.getElementById('qbtn-'+q).className='quarter-btn'+(selectedQuarter===q?' sel-q':'');
+  });
+}
+
+async function saveSite(){
+  if(!currentSite){return;}
+  if(!selectedStatus){showToast('Select a status first','error');return;}
+  if(!selectedQuarter){showToast('Select a quarter first','error');return;}
+  const notes=document.getElementById('modal-notes').value.trim();
+  const rec={site_id:currentSite.id,site_name:currentSite.name,district:currentSite.district,status:selectedStatus,quarter:selectedQuarter,notes,updated_at:new Date().toISOString()};
+  await dbPut(rec);
+  closeModal('edit-modal');
+  showToast('Saved — '+selectedStatus+' · '+selectedQuarter,'success');
+  renderSiteList();
+  refreshDashboard();
+}
+
+// ===================== RECORDS PAGE =====================
+function onRecSearch(val){
+  document.getElementById('rec-search-clear').className='search-clear'+(val.trim()?' visible':'');
+  renderRecords();
+}
+function clearRecSearch(){
+  document.getElementById('rec-search').value='';
+  document.getElementById('rec-search-clear').className='search-clear';
+  renderRecords();
+}
+function setRecordFilter(f,el){
+  recFilterVal=f;
+  document.querySelectorAll('#rec-filter-row .pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  renderRecords();
+}
+function setRecordStatusFilter(f,el){
+  recStatusFilterVal=f;
+  document.querySelectorAll('#rec-status-filter-row .pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  renderRecords();
+}
+
+async function renderRecords(){
+  const q=(document.getElementById('rec-search')?document.getElementById('rec-search').value||'':'').trim().toLowerCase();
+  const records=await dbGetAll();
+  let filtered=records.filter(r=>{
+    const qMatch=recFilterVal==='all'||r.quarter===recFilterVal;
+    const sMatch=recStatusFilterVal==='all'||r.status===recStatusFilterVal;
+    const searchMatch=!q||(
+      (r.site_id||'').toLowerCase().includes(q)||
+      (r.site_name||'').toLowerCase().includes(q)||
+      (r.district||'').toLowerCase().includes(q)||
+      (r.notes||'').toLowerCase().includes(q)||
+      (r.quarter||'').toLowerCase().includes(q)
+    );
+    return qMatch&&sMatch&&searchMatch;
+  });
+
+  const container=document.getElementById('records-container');
+  if(!filtered.length){
+    container.innerHTML=`<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><p>No records found. Update sites from the Sites tab.</p></div>`;
+    return;
+  }
+
+  // Group by status order
+  const ORDER=['PM DONE','PM PENDING','PM ISSUES','BOOKED','PLANNED'];
+  const icons={'PM DONE':'✅','PM PENDING':'⏳','PM ISSUES':'❌','BOOKED':'📅','PLANNED':'🗓'};
+  const colors={'PM DONE':'var(--green)','PM PENDING':'var(--amber)','PM ISSUES':'var(--red)','BOOKED':'var(--purple)','PLANNED':'var(--cyan2)'};
+
+  const groups={};
+  ORDER.forEach(s=>groups[s]=[]);
+  filtered.forEach(r=>{
+    if(groups[r.status]) groups[r.status].push(r);
+    else groups[r.status]=[r];
+  });
+
+  container.innerHTML=ORDER.map(status=>{
+    const recs=groups[status]||[];
+    if(!recs.length) return '';
+    const sorted=recs.sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at));
+    return `<div class="records-section-title" style="color:${colors[status]||'var(--text2)'}">
+        ${icons[status]||''} ${status}
+        <span style="color:var(--text2);font-size:12px;font-weight:400;">(${recs.length})</span>
+      </div>`
+      +sorted.map(r=>`<div class="record-item ${recordItemClass(r.status)}" style="padding-right:56px;">
+        <button class="record-edit-btn" onclick="openRecordEdit('${r.site_id}')">✏️ Edit</button>
+        <div class="record-header">
+          <span class="record-id">${r.site_id}</span>
+          <span class="record-time">${fmtDate(r.updated_at)}</span>
+        </div>
+        <div class="record-name">${r.site_name}</div>
+        ${r.notes?`<div class="record-notes">"${r.notes}"</div>`:''}
+        <div class="record-badges">
+          <span class="badge ${statusBadgeClass(r.status)}">${r.status}</span>
+          ${r.quarter?`<span class="badge badge-q" style="font-weight:700;">${r.quarter}</span>`:''}
+          <span class="badge badge-district">${r.district||''}</span>
+        </div>
+      </div>`).join('');
+  }).join('');
+}
+
+// ===================== RECORD EDIT MODAL =====================
+async function openRecordEdit(siteId){
+  const site=SITE_MAP[siteId];
+  const rec=await dbGet(siteId);
+  if(!rec) return;
+  recCurrentSite=site||{id:siteId,name:rec.site_name,district:rec.district};
+  recSelectedStatus=rec.status||'';
+  recSelectedQuarter=rec.quarter||'';
+
+  document.getElementById('rec-modal-name').textContent=recCurrentSite.name||siteId;
+  document.getElementById('rec-modal-id').textContent=siteId;
+  document.getElementById('rec-modal-district').textContent='📍 '+(recCurrentSite.district||rec.district||'');
+  document.getElementById('rec-modal-notes').value=rec.notes||'';
+
+  updateRecStatusBtns();
+  updateRecQuarterBtns();
+  document.getElementById('rec-edit-modal').classList.add('open');
+}
+
+function recSelectStatus(s){recSelectedStatus=s;updateRecStatusBtns();}
+function recSelectQuarter(q){recSelectedQuarter=q;updateRecQuarterBtns();}
+
+function updateRecStatusBtns(){
+  const map={done:'PM DONE',pending:'PM PENDING',issues:'PM ISSUES',booked:'BOOKED',planned:'PLANNED'};
+  Object.entries(map).forEach(([key,val])=>{
+    const el=document.getElementById('rsbtn-'+key);
+    if(!el) return;
+    el.className='status-btn'+(recSelectedStatus===val?' sel-'+key:'');
+  });
+}
+function updateRecQuarterBtns(){
+  ['Q1','Q2','Q3','Q4'].forEach(q=>{
+    document.getElementById('rqbtn-'+q).className='quarter-btn'+(recSelectedQuarter===q?' sel-q':'');
+  });
+}
+
+async function saveRecordEdit(){
+  if(!recCurrentSite) return;
+  if(!recSelectedStatus){showToast('Select a status','error');return;}
+  if(!recSelectedQuarter){showToast('Select a quarter','error');return;}
+  const notes=document.getElementById('rec-modal-notes').value.trim();
+  const existing=await dbGet(recCurrentSite.id);
+  const rec={
+    site_id:recCurrentSite.id,
+    site_name:recCurrentSite.name||existing?.site_name||recCurrentSite.id,
+    district:recCurrentSite.district||existing?.district||'',
+    status:recSelectedStatus,
+    quarter:recSelectedQuarter,
+    notes,
+    updated_at:new Date().toISOString()
+  };
+  await dbPut(rec);
+  closeModal('rec-edit-modal');
+  showToast('Record updated','success');
+  renderRecords();
+  refreshDashboard();
+}
+
+async function deleteRecord(){
+  if(!recCurrentSite) return;
+  confirmAction('Delete record for '+recCurrentSite.name+'?', async()=>{
+    await dbDelete(recCurrentSite.id);
+    closeModal('rec-edit-modal');
+    showToast('Record deleted','info');
+    renderRecords();
+    refreshDashboard();
+  });
+}
+
+// ===================== MODAL UTILITIES =====================
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+function closeBgClick(e,id){if(e.target.id===id) closeModal(id);}
+
+// ===================== SETTINGS =====================
+async function updateSettingsInfo(){
+  const custom=await csGetAll();
+  document.getElementById('info-total-sites').textContent=SITES.length+' sites · '+[...new Set(SITES.map(s=>s.district))].length+' districts';
+  const records=await dbGetAll();
+  document.getElementById('info-total-records').textContent=records.length+' records saved';
+  const customRow=document.getElementById('custom-sites-row');
+  const customCount=document.getElementById('custom-sites-count');
+  if(customRow&&customCount){
+    customRow.style.display=custom.length?'':'none';
+    customCount.textContent=custom.length+' custom site'+(custom.length!==1?'s':'')+' added';
+  }
+}
+
+// Custom confirm
+let _confirmResolve=null;
+function confirmAction(msg,fn){
+  document.getElementById('confirm-title').textContent='⚠️ Confirm';
+  document.getElementById('confirm-msg').textContent=msg;
+  document.getElementById('confirm-overlay').classList.add('open');
+  _confirmResolve=fn;
+}
+function confirmResolve(yes){
+  document.getElementById('confirm-overlay').classList.remove('open');
+  if(yes && _confirmResolve) _confirmResolve();
+  _confirmResolve=null;
+}
+
+async function clearData(){await dbClear();showToast('All records cleared','info');refreshDashboard();renderSiteList();renderRecords();}
+async function resetDB(){await dbClear();showToast('Database reset','info');refreshDashboard();}
+
+async function shareWhatsApp(){
+  const records=await dbGetAll();
+  const rmap={};records.forEach(r=>rmap[r.site_id]=r);
+  let done=0,pending=0,issues=0,booked=0,planned=0;
+  records.forEach(r=>{
+    if(r.status==='PM DONE') done++;
+    else if(r.status==='PM PENDING') pending++;
+    else if(r.status==='PM ISSUES') issues++;
+    else if(r.status==='BOOKED') booked++;
+    else if(r.status==='PLANNED') planned++;
+  });
+  const notDone=SITES.length-done;
+  const pct=SITES.length?Math.round(done/SITES.length*100):0;
+  const date=new Date().toLocaleDateString('en-MY',{day:'2-digit',month:'short',year:'numeric'});
+  // Issues detail (up to 5)
+  const issueList=records.filter(r=>r.status==='PM ISSUES').slice(0,5);
+  const issueLines=issueList.map(r=>`  ⚠️ ${r.site_id} — ${r.site_name||''}`).join('\n');
+  const msg=[
+    `📡 *PM TASK — Site Report*`,
+    `📅 ${date}`,
+    ``,
+    `📊 *Progress: ${pct}% complete*`,
+    `✅ PM Done   : ${done}`,
+    `⏳ Pending   : ${pending}`,
+    `❌ Issues    : ${issues}`,
+    `📅 Booked    : ${booked}`,
+    `🗓 Planned   : ${planned}`,
+    `📋 Total Sites: ${SITES.length}`,
+    ``,
+    issues>0?`*Sites with Issues:*\n${issueLines}\n`:null,
+    `_Generated by PM TASK App_`
+  ].filter(x=>x!==null).join('\n');
+  window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
+}
+
+async function exportJSON(){
+  const records=await dbGetAll();
+  const data={app:'PM TASK',version:'1.0',exported_at:new Date().toISOString(),total_sites:SITES.length,total_records:records.length,records};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='pm-task-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Backup exported ✓','success');
+}
+
+function importJSON(e){
+  const file=e.target.files[0];if(!file) return;
+  const reader=new FileReader();
+  reader.onload=async ev=>{
+    try{
+      const data=JSON.parse(ev.target.result);
+      const records=data.records||[];
+      if(!records.length){showToast('No records in file','error');return;}
+      confirmAction(`Import ${records.length} records? Existing records will be overwritten.`, async ()=>{
+        const tx=db.transaction('pm_records','readwrite');
+        const store=tx.objectStore('pm_records');
+        records.forEach(r=>store.put(r));
+        tx.oncomplete=()=>{showToast('Imported '+records.length+' records ✓','success');refreshDashboard();renderSiteList();renderRecords();};
+      });
+    }catch{showToast('Invalid backup file','error');}
+  };
+  reader.readAsText(file);e.target.value='';
+}
+
+async function printSummary(){
+  const records=await dbGetAll();
+  const rmap={};records.forEach(r=>rmap[r.site_id]=r);
+  const done=records.filter(r=>r.status==='PM DONE');
+  const pending=records.filter(r=>r.status==='PM PENDING');
+  const issues=records.filter(r=>r.status==='PM ISSUES');
+  const booked=records.filter(r=>r.status==='BOOKED');
+  const planned=records.filter(r=>r.status==='PLANNED');
+  const pct=SITES.length?Math.round(done.length/SITES.length*100):0;
+  const date=new Date().toLocaleDateString('en-MY',{day:'2-digit',month:'long',year:'numeric'});
+
+  function tbl(arr, color){
+    if(!arr.length) return '<p style="color:#999;font-size:11px;padding:6px 0;">No records.</p>';
+    return `<table><thead><tr><th>Site ID</th><th>Site Name</th><th>District</th><th>Quarter</th><th>Notes</th><th>Updated</th></tr></thead><tbody>${arr.map((r,i)=>`<tr style="background:${i%2===0?'#fff':'#f9f9f9'}"><td style="font-family:monospace;font-weight:bold;color:${color}">${r.site_id}</td><td>${r.site_name||''}</td><td>${r.district||''}</td><td><b>${r.quarter||'–'}</b></td><td>${r.notes||''}</td><td style="white-space:nowrap">${fmtDate(r.updated_at)}</td></tr>`).join('')}</tbody></table>`;
+  }
+
+  // Pie chart using CSS
+  const dPct=SITES.length?Math.round(done.length/SITES.length*100):0;
+  const pPct=SITES.length?Math.round(pending.length/SITES.length*100):0;
+  const iPct=SITES.length?Math.round(issues.length/SITES.length*100):0;
+
+  const win=window.open('','_blank');
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>PM TASK Report — ${date}</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:Arial,sans-serif;font-size:12px;color:#1a2a3a;padding:20px;background:#fff;}
+.header{background:linear-gradient(135deg,#0077b6,#023e8a);color:#fff;padding:16px 20px;border-radius:8px;margin-bottom:16px;}
+.header h1{font-size:20px;font-weight:700;letter-spacing:1px;}
+.header p{font-size:11px;opacity:.85;margin-top:4px;}
+.stat-row{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
+.stat-box{flex:1;min-width:100px;padding:10px 14px;border-radius:6px;border-left:4px solid;}
+.stat-box.done{background:#f0faf5;border-color:#1a9e5a;}.stat-box.pending{background:#fff8ee;border-color:#e07b00;}.stat-box.issues{background:#fff0f0;border-color:#d62828;}.stat-box.booked{background:#f3f0ff;border-color:#6741d9;}.stat-box.planned{background:#e8f6ff;border-color:#0096c7;}.stat-box.total{background:#e8f4fb;border-color:#0077b6;}
+.stat-box .num{font-size:26px;font-weight:700;line-height:1;}.stat-box .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:#666;margin-top:2px;}
+.progress-bar{background:#e0e0e0;border-radius:4px;height:14px;margin-bottom:16px;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,#1a9e5a,#0077b6);border-radius:4px;transition:width .3s;}
+.progress-label{font-size:11px;color:#555;margin-bottom:6px;}
+h2{font-size:13px;font-weight:700;padding:6px 10px;border-radius:4px;margin:16px 0 6px;display:flex;align-items:center;gap:6px;}
+h2.done{background:#e8f7ef;color:#1a9e5a;}h2.pending{background:#fff3e0;color:#e07b00;}h2.issues{background:#ffeaea;color:#d62828;}h2.booked{background:#ede9ff;color:#6741d9;}h2.planned{background:#e0f4ff;color:#0096c7;}
+table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:4px;}
+th{background:#1a2a3a;color:#fff;padding:5px 7px;text-align:left;font-size:10px;letter-spacing:.4px;}
+td{padding:4px 7px;border-bottom:1px solid #eee;vertical-align:top;}
+.footer{margin-top:20px;padding-top:10px;border-top:1px solid #ddd;font-size:10px;color:#999;text-align:center;}
+@media print{
+  body{padding:10px;}
+  .no-print{display:none;}
+  h2{break-before:auto;}
+  table{page-break-inside:auto;}
+  tr{page-break-inside:avoid;}
+}
+</style></head><body>
+<div class="no-print" style="background:#0077b6;color:#fff;padding:10px 16px;border-radius:6px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;">
+  <span style="font-weight:700;">📄 PM TASK Report — Ready to Print</span>
+  <button onclick="window.print()" style="background:#fff;color:#0077b6;border:none;padding:6px 16px;border-radius:4px;font-weight:700;cursor:pointer;font-size:13px;">🖨️ Print / Save PDF</button>
+</div>
+
+<div class="header">
+  <h1>📡 PM TASK — Preventive Maintenance Report</h1>
+  <p>Generated: ${date} &nbsp;|&nbsp; Total Sites: ${SITES.length} &nbsp;|&nbsp; Progress: ${pct}% Complete</p>
+</div>
+
+<div class="stat-row">
+  <div class="stat-box total"><div class="num">${SITES.length}</div><div class="lbl">Total Sites</div></div>
+  <div class="stat-box done"><div class="num">${done.length}</div><div class="lbl">✅ PM Done</div></div>
+  <div class="stat-box pending"><div class="num">${pending.length}</div><div class="lbl">⏳ Pending</div></div>
+  <div class="stat-box issues"><div class="num">${issues.length}</div><div class="lbl">❌ Issues</div></div>
+  <div class="stat-box booked"><div class="num">${booked.length}</div><div class="lbl">📅 Booked</div></div>
+  <div class="stat-box planned"><div class="num">${planned.length}</div><div class="lbl">🗓 Planned</div></div>
+</div>
+
+<p class="progress-label">Overall PM Completion: <strong>${pct}%</strong> (${done.length} of ${SITES.length} sites)</p>
+<div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+
+<h2 class="done">✅ PM DONE — ${done.length} sites</h2>${tbl(done,'#1a9e5a')}
+<h2 class="pending">⏳ PM PENDING — ${pending.length} sites</h2>${tbl(pending,'#e07b00')}
+<h2 class="issues">❌ PM ISSUES — ${issues.length} sites</h2>${tbl(issues,'#d62828')}
+<h2 class="booked">📅 BOOKED — ${booked.length} sites</h2>${tbl(booked,'#6741d9')}
+<h2 class="planned">🗓 PLANNED — ${planned.length} sites</h2>${tbl(planned,'#0096c7')}
+
+<div class="footer">PM TASK App &nbsp;|&nbsp; Report generated ${new Date().toISOString()} &nbsp;|&nbsp; ${SITES.length} sites total</div>
+</body></html>`);
+  win.document.close();
+}
+
+// ===================== ADD SITE =====================
+function openAddSiteModal(){
+  document.getElementById('new-site-id').value='';
+  document.getElementById('new-site-name').value='';
+  const sel=document.getElementById('new-site-district');
+  const districts=[...new Set(SITES.map(s=>s.district))].sort();
+  sel.innerHTML=districts.map(d=>`<option value="${d}">${d}</option>`).join('')+'<option value="__new__">＋ Add New District…</option>';
+  sel.onchange=function(){document.getElementById('new-district-group').style.display=this.value==='__new__'?'':'none';};
+  document.getElementById('new-district-group').style.display='none';
+  document.getElementById('add-site-modal').classList.add('open');
+}
+
+async function saveNewSite(){
+  const id=(document.getElementById('new-site-id').value||'').trim().toUpperCase();
+  const name=(document.getElementById('new-site-name').value||'').trim().toUpperCase();
+  const sel=document.getElementById('new-site-district');
+  const district=sel.value==='__new__'?(document.getElementById('new-district-name').value||'').trim().toUpperCase():sel.value;
+  if(!id){showToast('Site ID is required','error');return;}
+  if(!name){showToast('Site Name is required','error');return;}
+  if(!district){showToast('District is required','error');return;}
+  if(SITE_MAP[id]){showToast('Site ID "'+id+'" already exists','error');return;}
+  await csPut({id,name,district,custom:true});
+  await loadCustomSites();
+  closeModal('add-site-modal');
+  showToast('Site '+id+' added ✓','success');
+  updateSettingsInfo();
+  renderSiteList();
+  refreshDashboard();
+}
+
+async function openManageSitesModal(){
+  const custom=await csGetAll();
+  const listEl=document.getElementById('custom-sites-list');
+  if(!custom.length){
+    listEl.innerHTML='<div class="empty"><p>No custom sites added yet.</p></div>';
+  } else {
+    listEl.innerHTML=custom.map(s=>`<div class="settings-row" style="padding:10px 0;border-bottom:1px solid var(--border2);">
+      <div class="settings-row-info">
+        <div class="settings-row-label" style="font-family:var(--font-mono);font-size:12px;">${s.id}</div>
+        <div class="settings-row-desc">${s.name} · ${s.district}</div>
+      </div>
+      <div class="settings-row-action"><button class="btn btn-danger" style="padding:6px 10px;" onclick="deleteCustomSite('${s.id}')">🗑</button></div>
+    </div>`).join('');
+  }
+  document.getElementById('manage-sites-modal').classList.add('open');
+}
+
+async function deleteCustomSite(id){
+  confirmAction('Remove custom site '+id+'?',async()=>{
+    await csDelete(id);
+    await loadCustomSites();
+    openManageSitesModal();
+    updateSettingsInfo();
+    renderSiteList();
+    refreshDashboard();
+    showToast('Site removed','info');
+  });
+}
+
+// ===================== TOAST =====================
+let toastTimer;
+function showToast(msg,type='info'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast show '+type;
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{t.className='toast';},2800);
+}
+
+// ===================== LAYOUT HEIGHT FIX =====================
+function fixAppHeight(){
+  const hdr=document.querySelector('.header');
+  const nav=document.querySelector('.nav');
+  const ab=document.querySelector('.app-body');
+  if(hdr&&nav&&ab){
+    ab.style.height=(window.innerHeight-hdr.offsetHeight-nav.offsetHeight)+'px';
+  }
+}
+window.addEventListener('resize',fixAppHeight);
+window.addEventListener('orientationchange',()=>setTimeout(fixAppHeight,200));
+fixAppHeight();
+
+// ===================== SERVICE WORKER =====================
+if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+// ===================== INIT =====================
+initDB().then(async()=>{await loadCustomSites();refreshDashboard();updateSettingsInfo();}).catch(()=>showToast('DB error','error'));
+</script>
+</body><!-- ADD SITE MODAL -->
+<div class="modal-overlay" id="add-site-modal" onclick="closeBgClick(event,'add-site-modal')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">➕ Add New Site</div>
+    <div class="modal-district" style="margin-bottom:16px;">Add a site manually to the PM list</div>
+    <div class="form-group">
+      <label class="form-label">Site ID</label>
+      <input type="text" id="new-site-id" class="form-textarea" style="min-height:unset;height:44px;resize:none;text-transform:uppercase;" placeholder="e.g. DAMJG0999"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Site Name</label>
+      <input type="text" id="new-site-name" class="form-textarea" style="min-height:unset;height:44px;resize:none;text-transform:uppercase;" placeholder="e.g. JLN BESAR LUMUT"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">District</label>
+      <select id="new-site-district" class="form-textarea" style="min-height:unset;height:44px;resize:none;appearance:auto;"></select>
+    </div>
+    <div class="form-group" id="new-district-group" style="display:none;">
+      <label class="form-label">New District Name</label>
+      <input type="text" id="new-district-name" class="form-textarea" style="min-height:unset;height:44px;resize:none;text-transform:uppercase;" placeholder="e.g. KINTA"/>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="closeModal('add-site-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveNewSite()">💾 Add Site</button>
+    </div>
+  </div>
+</div>
+
+<!-- MANAGE CUSTOM SITES MODAL -->
+<div class="modal-overlay" id="manage-sites-modal" onclick="closeBgClick(event,'manage-sites-modal')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">📋 Custom Sites</div>
+    <div class="modal-district" style="margin-bottom:16px;">Sites you added manually</div>
+    <div id="custom-sites-list"></div>
+    <div style="margin-top:16px;">
+      <button class="btn btn-secondary" onclick="closeModal('manage-sites-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+</html>
